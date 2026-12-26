@@ -742,7 +742,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
   <div class="topo"><h2 id="tLista"></h2><button id="bFecha">Fechar</button></div>
   <ul id="lista"></ul>
   <div id="acoes">
-    <button id="bEnvia" class="p" style="flex-basis:100%">Enviar contorno para o celular</button>
+    <button id="bEnvia" class="p" style="flex-basis:100%">Continuar em outro aparelho</button>
     <button id="bGPX">Baixar trajeto (GPX)</button>
     <button id="bSeguir">Centralizar em mim</button>
     <button id="bZera">Nova rodada</button>
@@ -988,22 +988,39 @@ $("bArea").onclick=()=>{
   $("painel").hidden=true;placar();passado=[];futuro=[];ferramenta("ponto");modo();if(est.area.length>2)mapa.fitBounds(est.area,{padding:[50,50]});
 };
 
-// Link com o contorno (vai depois do #, não passa pelo servidor)
+// Link com o contorno e as ruas feitas (vai depois do #, não passa pelo servidor)
+function empacota(){
+  const m=new Map();
+  for(const t of trechos)if(t.ok){if(!m.has(t.via))m.set(t.via,[]);m.get(t.via).push(t.n)}
+  return [...m].map(([v,ns])=>{
+    const f=[];for(const n of ns){const u=f[f.length-1];if(u&&n===u[1]+1)u[1]=n;else f.push([n,n])}
+    return v.toString(36)+"."+f.map(([a,b])=>a.toString(36)+(b>a?"-"+b.toString(36):"")).join(".");
+  }).join("_");
+}
+function desempacota(x){
+  const o=[];
+  for(const p of (x||"").split("_").filter(Boolean)){
+    const [v,...fs]=p.split("."),id=parseInt(v,36);
+    for(const f of fs){const [a,b]=f.split("-").map(n=>parseInt(n,36));for(let n=a;n<=(b??a)&&n-a<5000;n++)o.push(id+"/"+n)}
+  }
+  return o;
+}
 $("bEnvia").onclick=async()=>{
-  const u=location.origin+location.pathname+"?v=3#area="+est.area.map(p=>p.map(v=>v.toFixed(5)).join(",")).join(";");
+  const u=location.origin+location.pathname+"?v=4#area="+est.area.map(p=>p.map(v=>v.toFixed(5)).join(",")).join(";")+"&ok="+empacota();
   $("painel").hidden=true;
-  try{await navigator.clipboard.writeText(u);aviso("Link copiado. Cole numa conversa sua no WhatsApp e abra no celular.")}
-  catch(e){prompt("Copie este link e abra no celular:",u)}
+  try{await navigator.clipboard.writeText(u);aviso("Link copiado, com o que já foi feito. Mande para você no WhatsApp e abra no outro aparelho.")}
+  catch(e){prompt("Copie este link e abra no outro aparelho:",u)}
 };
 function recebe(){
-  const m=/^#area=([-\d.,;]+)$/.exec(location.hash);if(!m)return false;
+  const m=/^#area=([-\d.,;]+)(?:&ok=([-\w.]*))?$/.exec(location.hash);if(!m)return false;
   const A=m[1].split(";").map(p=>p.split(",").map(Number));
   history.replaceState(null,"",location.pathname+location.search);
   if(A.length<3||A.length>500||!A.every(p=>p.length===2&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180))return false;
   const igual=est.area.length===A.length&&A.every((p,i)=>Math.abs(p[0]-est.area[i][0])<2e-5&&Math.abs(p[1]-est.area[i][1])<2e-5);
-  if(igual&&est.vias)return false;
+  const soma=()=>{est.feitos=[...new Set([...est.feitos,...desempacota(m[2])])];sujo=true};
+  if(igual&&est.vias){soma();return false}
   if(est.vias&&!confirm("Trocar o contorno deste aparelho pelo que veio no link? As ruas já verdes continuam marcadas."))return false;
-  est.area=A;est.vias=null;sujo=true;return true;
+  est.area=A;est.vias=null;soma();return true;
 }
 
 // Desenho da área: pontos arrastáveis, "+" no meio de cada lado e histórico

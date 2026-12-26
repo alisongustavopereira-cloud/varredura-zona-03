@@ -678,17 +678,18 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 #pct{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
 #info{font-size:14px;color:#4a5661;text-align:right}
 #palco{flex:1;min-height:0;position:relative;display:flex}
-#ferr{position:absolute;right:10px;top:10px;z-index:1000;display:flex;flex-direction:column;background:#fff;border:1px solid #aab4bd;border-radius:12px;overflow:auto;max-height:calc(100% - 40px);box-shadow:0 2px 8px #0003}
-#ferr button{flex:0 0 auto;width:68px;min-height:54px;padding:5px 2px;border:0;border-bottom:1px solid #e1e6ea;border-radius:0;font-size:12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-#ferr button:last-child{border-bottom:0}
-#ferr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ferr button[aria-pressed=true]{background:#2563eb;color:#fff}
-#ferr #fApaga[aria-pressed=true]{background:#b42318}
+.ferr{position:absolute;right:10px;top:10px;z-index:1000;display:flex;flex-direction:column;background:#fff;border:1px solid #aab4bd;border-radius:12px;overflow:auto;max-height:calc(100% - 40px);box-shadow:0 2px 8px #0003}
+.ferr button{flex:0 0 auto;width:68px;min-height:54px;padding:5px 2px;border:0;border-bottom:1px solid #e1e6ea;border-radius:0;font-size:12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ferr button:last-child{border-bottom:0}
+.ferr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ferr button[aria-pressed=true]{background:#2563eb;color:#fff}
+.ferr #fApaga[aria-pressed=true],.ferr #gTira[aria-pressed=true]{background:#b42318}
 .pt,.mais{display:flex;align-items:center;justify-content:center;touch-action:none}
 .pt i{width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 4px #0007}
 .apagando .pt i{background:#b42318}
 .mais i{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #2563eb;color:#2563eb;font:700 18px/17px system-ui,sans-serif;text-align:center}
 .apagando .mais{display:none}
+#balao{position:absolute;left:10px;right:90px;top:10px;z-index:1001;background:#7c3aed;color:#fff;font-weight:600;border-radius:10px;padding:12px 14px;box-shadow:0 2px 8px #0004}
 #onde{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1500;background:#fff4e5;border:1px solid #ea6a0a;border-radius:10px;padding:12px 14px;font-size:15px}
 #barra{height:8px;border-radius:4px;background:#f3c9a5;margin-top:4px;overflow:hidden}
 #barra i{display:block;height:100%;width:0;background:#15803d}
@@ -721,7 +722,12 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 </header>
 <div id="palco">
 <div id="mapa"></div>
-<nav id="ferr" aria-label="Ferramentas do contorno">
+<div id="balao" role="alert" hidden></div>
+<nav id="ferr2" class="ferr" aria-label="Editar ruas" hidden>
+  <button id="gInclui" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Incluir</button>
+  <button id="gTira" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Tirar</button>
+</nav>
+<nav id="ferr" class="ferr" aria-label="Ferramentas do contorno">
   <button id="fPonto" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ponto</button>
   <button id="fApaga" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Apagar</button>
   <button id="fDesfaz"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg>Desfazer</button>
@@ -761,13 +767,16 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 // Ajustes finos
 const CFG={centro:[-23.428,-51.920],zoom:15,trecho:20,raio:22,angulo:35,precisaoMax:35,passo:4,puloMax:120,tempoMax:15};
 const CH="varredura-v1", $=id=>document.getElementById(id);
-const VERDE="#15803d", LARANJA="#ea6a0a";
-let est={area:[],vias:null,feitos:[],trilha:[]};
+const VERDE="#15803d", LARANJA="#ea6a0a", ROXO="#7c3aed", CINZA="#66727d", MARGEM=400;
+let est={area:[],vias:null,margem:0,feitos:[],mais:[],menos:[],novas:[],livres:[],trilha:[]};
 try{const s=JSON.parse(localStorage.getItem(CH));if(s)est=Object.assign(est,s)}catch(e){}
 let sujo=false;
 function salvar(){
   if(!sujo)return;
-  if(est.vias)est.feitos=trechos.filter(t=>t.ok).map(t=>t.id);
+  if(est.vias){
+    const ids=f=>todos.filter(f).map(t=>t.id);
+    est.feitos=ids(t=>t.ok);est.mais=ids(t=>t.conta&&!t.base);est.menos=ids(t=>!t.conta&&t.base);est.novas=ids(t=>t.nova);
+  }
   try{localStorage.setItem(CH,JSON.stringify(est));sujo=false}
   catch(e){aviso("Memória do navegador cheia: baixe o GPX em Ruas e comece uma nova rodada.",true)}
 }
@@ -801,7 +810,7 @@ function fundo(i){
 if(previa||semHttps)onde("O mapa não funciona aberto como arquivo ou prévia. Publique no GitHub Pages e abra o link https no Chrome ou Safari.");
 fundo(0);
 new ResizeObserver(()=>mapa.invalidateSize({animate:false})).observe($("mapa"));
-const cAreas=L.layerGroup().addTo(mapa), cRuas=L.layerGroup().addTo(mapa);
+const cAreas=L.layerGroup().addTo(mapa), cRuas=L.layerGroup().addTo(mapa), cLivres=L.layerGroup().addTo(mapa);
 
 // Projeção local em metros
 const R=6371000, rad=Math.PI/180;
@@ -822,13 +831,19 @@ function dentro(la,lo,pol){
   return d;
 }
 
-// Ruas divididas em trechos curtos
-let trechos=[],grade=new Map();
-const CEL=50, chave=(x,y)=>Math.floor(x/CEL)+","+Math.floor(y/CEL);
+// Ruas divididas em trechos curtos. todos = área + vizinhança; trechos = só o que conta
+let todos=[],trechos=[],grade=new Map(),nos=new Map();
+const CEL=50, chave=(x,y)=>Math.floor(x/CEL)+","+Math.floor(y/CEL), no=p=>p[0].toFixed(6)+","+p[1].toFixed(6);
+function caixa(){
+  const la=est.area.map(p=>p[0]),lo=est.area.map(p=>p[1]),d=MARGEM/111195,e=d/Math.cos(est.area[0][0]*rad);
+  return [Math.min(...la)-d,Math.min(...lo)-e,Math.max(...la)+d,Math.max(...lo)+e];
+}
+const naCaixa=(la,lo,c)=>la>=c[0]&&la<=c[2]&&lo>=c[1]&&lo<=c[3];
 function montar(){
-  trechos=[];grade.clear();cRuas.clearLayers();
+  todos=[];grade.clear();cRuas.clearLayers();nos=new Map();
   lat0=est.area[0][0]*rad;
-  const feitos=new Set(est.feitos);
+  const cx=caixa(),feitos=new Set(est.feitos),mais=new Set(est.mais),menos=new Set(est.menos),novas=new Set(est.novas);
+  for(const v of est.vias)for(const p of v.g)nos.set(no(p),(nos.get(no(p))||0)+1);
   for(const v of est.vias){
     let n=0;
     for(let i=1;i<v.g.length;i++){
@@ -837,30 +852,69 @@ function montar(){
       const k=Math.max(1,Math.round(c/CFG.trecho));
       for(let j=0;j<k;j++){
         const id=v.id+"/"+n++, f=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];
-        const p=f(j/k),q=f((j+1)/k);
-        if(!dentro((p[0]+q[0])/2,(p[1]+q[1])/2,est.area))continue;
-        const a=xy(...p),b=xy(...q);
-        const t={id,via:v.id,n:n-1,nome:v.n,mao:v.m,p,q,a,b,c:c/k,ang:Math.atan2(b[1]-a[1],b[0]-a[0]),ok:feitos.has(id)};
-        t.l=L.polyline([p,q],estilo(t)).on("click",e=>{L.DomEvent.stop(e);abrirRua(t,e.latlng)}).addTo(cRuas);
-        trechos.push(t);
+        const p=f(j/k),q=f((j+1)/k),ma=(p[0]+q[0])/2,mo=(p[1]+q[1])/2;
+        if(!naCaixa(ma,mo,cx))continue;
+        const a=xy(...p),b=xy(...q),base=!v.s&&dentro(ma,mo,est.area);
+        const t={id,via:v.id,n:n-1,nome:v.n,mao:v.m,p,q,a,b,c:c/k,ang:Math.atan2(b[1]-a[1],b[0]-a[0]),base,
+          conta:mais.has(id)||(base&&!menos.has(id)),ok:feitos.has(id),nova:novas.has(id),h:0};
+        t.l=L.polyline([p,q],Object.assign({interactive:false},estilo(t))).addTo(cRuas);
+        todos.push(t);
         const ks=new Set([chave(...a),chave(...b),chave((a[0]+b[0])/2,(a[1]+b[1])/2)]);
         for(const s of ks){if(!grade.has(s))grade.set(s,[]);grade.get(s).push(t)}
       }
     }
   }
-  placar();
+  placar();desenhaLivres();
 }
-const estilo=t=>t.ok?{color:VERDE,weight:8,opacity:.9}:{color:LARANJA,weight:5,opacity:.8};
-function marca(t,ok){if(t.ok===ok)return false;t.ok=ok;t.l.setStyle(estilo(t));sujo=true;return true}
+const estilo=t=>!t.conta?{color:CINZA,weight:4,opacity:.65}:t.ok?{color:t.nova?ROXO:VERDE,weight:8,opacity:.9}:{color:LARANJA,weight:5,opacity:.8};
+function marca(t,ok){
+  if(t.ok===ok&&(t.conta||!ok))return false;
+  if(ok&&!t.conta){t.conta=true;t.nova=true}
+  t.ok=ok;t.l.setStyle(estilo(t));sujo=true;return true;
+}
+function inclui(ts,sim){for(const t of ts){t.conta=sim;if(!sim){t.ok=false;t.nova=false}t.l.setStyle(estilo(t))}sujo=true;placar();salvar()}
 function placar(){
+  trechos=todos.filter(t=>t.conta);
   let tot=0,f=0;for(const t of trechos){tot+=t.c;if(t.ok)f+=t.c}
   const p=tot?f/tot*100:0;
   $("pct").textContent=(p>99.5&&f<tot?99:Math.round(p))+"%";
   $("info").textContent=tot?"Faltam "+((tot-f)/1000).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" km":"";
   document.querySelector("#barra i").style.width=p+"%";
 }
+// Quarteirão: trechos seguidos da mesma via até o próximo cruzamento
+function quadra(t){
+  const m=new Map(todos.filter(o=>o.via===t.via).map(o=>[o.n,o])),out=[t],x=p=>(nos.get(no(p))||0)>1;
+  for(let o=t;!x(o.q)&&(o=m.get(o.n+1));)out.push(o);
+  for(let o=t;!x(o.p)&&(o=m.get(o.n-1));)out.push(o);
+  return out;
+}
+let tBalao=0;
+function balao(t){$("balao").textContent=t;$("balao").hidden=false;clearTimeout(tBalao);tBalao=setTimeout(()=>{$("balao").hidden=true},7000);if(navigator.vibrate)navigator.vibrate(150)}
+
+// Rua que não existe no OpenStreetMap: desenhada pelo próprio trajeto
+let livre=null,rascunho=[];
+function desenhaLivres(){cLivres.clearLayers();for(const g of est.livres)L.polyline(g,{color:ROXO,weight:8,opacity:.9,dashArray:"2 12",interactive:false}).addTo(cLivres)}
+const compr=g=>g.slice(1).reduce((s,p,i)=>s+dist(xy(...p),xy(...g[i])),0);
+function perto(p,max){
+  const cx=Math.floor(p[0]/CEL),cy=Math.floor(p[1]/CEL);
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const t of grade.get((cx+i)+","+(cy+j))||[])if(dSeg(p,t.a,t.b)<max)return true;
+  return false;
+}
+function foraDoMapa(la,lo){
+  const p=xy(la,lo),c=[+la.toFixed(6),+lo.toFixed(6)];
+  const repetida=est.livres.some(g=>g!==livre&&g.some((q,i)=>i&&dSeg(p,xy(...g[i-1]),xy(...q))<20));
+  if(!naCaixa(la,lo,caixa())||perto(p,25)||repetida){livre=null;rascunho=[];return}
+  if(livre)livre.push(c);
+  else{
+    rascunho.push(c);if(compr(rascunho)<30)return;
+    livre=rascunho;rascunho=[];est.livres.push(livre);
+    balao("Rua que não existe no mapa: desenhei em roxo pelo seu trajeto.");
+  }
+  sujo=true;desenhaLivres();
+}
 
 // Associa a posição do carro ao trecho mais próximo e alinhado com o movimento
+const avisadas=new Set();
 function varre(p,ang){
   let melhor=null,md=CFG.raio;
   const cx=Math.floor(p[0]/CEL),cy=Math.floor(p[1]/CEL);
@@ -868,20 +922,25 @@ function varre(p,ang){
     let d=Math.abs(ang-t.ang)%(2*Math.PI);if(d>Math.PI)d=2*Math.PI-d;
     const contra=d>Math.PI/2; if(contra)d=Math.PI-d;
     if(d>CFG.angulo*rad)continue;
-    // em avenida de pista dupla, prefere a pista no sentido do carro
-    const e=dSeg(p,t.a,t.b)+((t.mao===1&&contra)||(t.mao===-1&&!contra)?12:0);
+    // em avenida de pista dupla, prefere a pista no sentido do carro; rua fora da lista perde no empate
+    const e=dSeg(p,t.a,t.b)+(t.conta?0:6)+((t.mao===1&&contra)||(t.mao===-1&&!contra)?12:0);
     if(e<md){md=e;melhor=t}
   }
-  return melhor?marca(melhor,true):false;
+  if(!melhor)return false;
+  if(!melhor.conta){
+    if(++melhor.h<3)return false;
+    if(!avisadas.has(melhor.nome)){avisadas.add(melhor.nome);balao(melhor.nome+": não estava na lista. Adicionei em roxo.")}
+  }
+  return marca(melhor,true);
 }
 // Fecha pequenas falhas de sinal: até 2 trechos no meio da via, 1 na ponta (esquina)
 function costura(){
-  const liga=(a,b)=>a&&b&&a.via===b.via&&b.n===a.n+1;
-  for(let i=0;i<trechos.length;i++){
-    if(trechos[i].ok)continue;
-    let j=i;while(liga(trechos[j],trechos[j+1])&&!trechos[j+1].ok)j++;
-    const antes=liga(trechos[i-1],trechos[i]),depois=liga(trechos[j],trechos[j+1]),n=j-i+1;
-    if((antes&&depois&&n<=2)||((antes||depois)&&n===1))for(let k=i;k<=j;k++)marca(trechos[k],true);
+  const liga=(a,b)=>a&&b&&a.via===b.via&&b.n===a.n+1,T=todos;
+  for(let i=0;i<T.length;i++){
+    if(T[i].ok)continue;
+    let j=i;while(liga(T[j],T[j+1])&&!T[j+1].ok)j++;
+    const antes=liga(T[i-1],T[i]),depois=liga(T[j],T[j+1]),n=j-i+1;
+    if((antes&&depois&&n<=2)||((antes||depois)&&n===1&&T[i].conta))for(let k=i;k<=j;k++)marca(T[k],true);
     i=j;
   }
 }
@@ -908,7 +967,8 @@ function posicao(ev){
     const ang=Math.atan2(p[1]-ult.p[1],p[0]-ult.p[0]),k=Math.ceil(d/CFG.passo);let m=false;
     for(let i=0;i<=k;i++)m=varre([ult.p[0]+(p[0]-ult.p[0])*i/k,ult.p[1]+(p[1]-ult.p[1])*i/k],ang)||m;
     if(m){costura();placar()}
-  }
+    if(c.accuracy<=20)foraDoMapa(la,lo);
+  }else{livre=null;rascunho=[]}
   ult={p,t};
 }
 function grava(la,lo,t){est.trilha.push([+la.toFixed(6),+lo.toFixed(6),Math.round(t/1000)]);sujo=true}
@@ -939,23 +999,48 @@ function porRua(){
 }
 const falta=r=>r.ts.some(t=>!t.ok);
 function abrirRua(t,ll){
-  const ts=trechos.filter(o=>o.nome===t.nome),f=ts.some(o=>!o.ok),d=document.createElement("div"),b=document.createElement("strong");
+  const d=document.createElement("div"),b=document.createElement("strong"),q=quadra(t),rua=todos.filter(o=>o.nome===t.nome);
   b.textContent=t.nome;d.append(b);
-  const add=(txt,quem,ok)=>{const x=document.createElement("button");x.textContent=txt;x.onclick=()=>{quem.forEach(o=>marca(o,ok));placar();salvar();mapa.closePopup()};d.append(x)};
-  const viz=trechos.filter(o=>o.via===t.via&&Math.abs(o.n-t.n)<=2);
-  add(t.ok?"Este pedaço ficou faltando":"Já passei neste pedaço",viz,!t.ok);
-  add(f?"Marcar a rua inteira":"Desmarcar a rua inteira",ts,f);
+  const add=(txt,fn)=>{const x=document.createElement("button");x.textContent=txt;x.onclick=()=>{fn();placar();salvar();mapa.closePopup()};d.append(x)};
+  if(!t.conta){
+    add("Incluir este quarteirão",()=>inclui(q,true));
+    add("Incluir a rua toda",()=>inclui(rua,true));
+  }else{
+    const f=q.some(o=>o.conta&&!o.ok),c=x=>x.filter(o=>o.conta);
+    add(f?"Já passei neste quarteirão":"Este quarteirão ficou faltando",()=>c(q).forEach(o=>marca(o,f)));
+    add("Marcar a rua inteira",()=>c(rua).forEach(o=>marca(o,true)));
+    add("Tirar este quarteirão da lista",()=>inclui(q,false));
+  }
   segue=false;L.popup({minWidth:220}).setLatLng(ll).setContent(d).openOn(mapa);
 }
+let pincel="";
+function usaPincel(q){
+  pincel=pincel===q?"":q;$("gInclui").setAttribute("aria-pressed",pincel==="inclui");$("gTira").setAttribute("aria-pressed",pincel==="tira");
+  if(pincel)segue=false;
+  aviso(pincel==="inclui"?"Toque nas ruas cinza para incluir, um quarteirão por toque.":pincel==="tira"?"Toque nas ruas que não são do bairro para tirar.":LEGENDA);
+}
+$("gInclui").onclick=()=>usaPincel("inclui");$("gTira").onclick=()=>usaPincel("tira");
+mapa.on("click",e=>{
+  if(!est.vias||buscando)return;
+  const P=e.latlng,p=xy(P.lat,P.lng),u=mapa.containerPointToLatLng(e.containerPoint.add([24,0])),max=dist(p,xy(u.lat,u.lng));
+  let m=null,md=max;
+  for(const t of todos){if((pincel==="inclui"&&t.conta)||(pincel==="tira"&&!t.conta))continue;const d=dSeg(p,t.a,t.b);if(d<md){md=d;m=t}}
+  if(!m)return;
+  if(pincel)inclui(quadra(m),pincel==="inclui");else abrirRua(m,P);
+});
 function ver(ts){segue=false;mapa.fitBounds(L.latLngBounds(ts.flatMap(t=>[t.p,t.q])),{maxZoom:18,padding:[40,40]})}
 $("bLista").onclick=()=>{
   const rs=porRua().sort((a,b)=>(falta(b)-falta(a))||a.nome.localeCompare(b.nome,"pt-BR",{numeric:true})),n=rs.filter(falta).length;
   $("tLista").textContent=n?n+" de "+rs.length+" ruas com pendência":"Todas as "+rs.length+" ruas prontas";
   $("lista").replaceChildren(...rs.map(r=>{
     const li=document.createElement("li"),b=document.createElement("button"),x=document.createElement("span"),y=document.createElement("span");
-    x.textContent=r.nome;y.textContent=falta(r)?"faltam "+Math.max(10,Math.round((r.tot-r.f)/10)*10)+" m":"✓ pronta";
+    x.textContent=r.nome;y.textContent=(r.ts.some(t=>t.nova)?"nova · ":"")+(falta(r)?"faltam "+Math.max(10,Math.round((r.tot-r.f)/10)*10)+" m":"✓ pronta");
     b.append(x,y);b.onclick=()=>{$("painel").hidden=true;const p=r.ts.filter(t=>!t.ok);ver(p.length?p:r.ts)};
     li.append(b);return li}));
+  est.livres.forEach((g,i)=>{
+    const li=document.createElement("li"),b=document.createElement("button"),x=document.createElement("span"),y=document.createElement("span");
+    x.textContent="Rua fora do mapa "+(i+1);y.textContent="nova · "+Math.round(compr(g)/10)*10+" m";
+    b.append(x,y);b.onclick=()=>{$("painel").hidden=true;segue=false;mapa.fitBounds(g,{maxZoom:18})};li.append(b);$("lista").append(li)});
   $("painel").hidden=false;
 };
 $("bFecha").onclick=()=>{$("painel").hidden=true};
@@ -981,17 +1066,17 @@ $("bGPX").onclick=()=>{
 };
 $("bZera").onclick=()=>{
   if(!confirm("Apagar as marcações e o trajeto desta rodada? Baixe o GPX antes, se precisar dele."))return;
-  parar(true);est.trilha=[];trechos.forEach(t=>marca(t,false));sujo=true;salvar();placar();$("painel").hidden=true;aviso("Nova rodada. Toque em Iniciar.");
+  parar(true);est.trilha=[];est.livres=[];livre=null;rascunho=[];avisadas.clear();todos.forEach(t=>{t.h=0;t.ok=t.nova=false;t.l.setStyle(estilo(t))});desenhaLivres();sujo=true;salvar();placar();$("painel").hidden=true;aviso("Nova rodada. Toque em Iniciar.");
 };
 $("bArea").onclick=()=>{
-  parar(true);salvar();est.vias=null;trechos=[];cRuas.clearLayers();mapa.closePopup();sujo=true;salvar();
+  parar(true);salvar();est.vias=null;todos=[];trechos=[];cRuas.clearLayers();cLivres.clearLayers();if(pincel)usaPincel(pincel);mapa.closePopup();sujo=true;salvar();
   $("painel").hidden=true;placar();passado=[];futuro=[];ferramenta("ponto");modo();if(est.area.length>2)mapa.fitBounds(est.area,{padding:[50,50]});
 };
 
 // Link com o contorno e as ruas feitas (vai depois do #, não passa pelo servidor)
-function empacota(){
+function empacota(quais){
   const m=new Map();
-  for(const t of trechos)if(t.ok){if(!m.has(t.via))m.set(t.via,[]);m.get(t.via).push(t.n)}
+  for(const t of todos)if(quais(t)){if(!m.has(t.via))m.set(t.via,[]);m.get(t.via).push(t.n)}
   return [...m].map(([v,ns])=>{
     const f=[];for(const n of ns){const u=f[f.length-1];if(u&&n===u[1]+1)u[1]=n;else f.push([n,n])}
     return v.toString(36)+"."+f.map(([a,b])=>a.toString(36)+(b>a?"-"+b.toString(36):"")).join(".");
@@ -1006,24 +1091,34 @@ function desempacota(x){
   return o;
 }
 $("bEnvia").onclick=async()=>{
-  const u=location.origin+location.pathname+"?v=4#area="+est.area.map(p=>p.map(v=>v.toFixed(5)).join(",")).join(";")+"&ok="+empacota();
+  const u=location.origin+location.pathname+"?v=5#area="+est.area.map(p=>p.map(v=>v.toFixed(6)).join(",")).join(";")+"&ok="+empacota(t=>t.ok)+"&mais="+empacota(t=>t.conta&&!t.base)+"&menos="+empacota(t=>!t.conta&&t.base)+"&novas="+empacota(t=>t.nova)
+    +"&livres="+est.livres.map(g=>g.map(p=>p.map(v=>v.toFixed(5)).join(",")).join(";")).join("_");
   $("painel").hidden=true;
   try{await navigator.clipboard.writeText(u);aviso("Link copiado, com o que já foi feito. Mande para você no WhatsApp e abra no outro aparelho.")}
   catch(e){prompt("Copie este link e abra no outro aparelho:",u)}
 };
 function recebe(){
-  const m=/^#area=([-\d.,;]+)(?:&ok=([-\w.]*))?$/.exec(location.hash);if(!m)return false;
-  const A=m[1].split(";").map(p=>p.split(",").map(Number));
+  if(!/^#area=[-\w.,;=&]+$/.test(location.hash))return false;
+  const m=new URLSearchParams(location.hash.slice(1)),A=m.get("area").split(";").map(p=>p.split(",").map(Number));
   history.replaceState(null,"",location.pathname+location.search);
   if(A.length<3||A.length>500||!A.every(p=>p.length===2&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180))return false;
   const igual=est.area.length===A.length&&A.every((p,i)=>Math.abs(p[0]-est.area[i][0])<2e-5&&Math.abs(p[1]-est.area[i][1])<2e-5);
-  const soma=()=>{est.feitos=[...new Set([...est.feitos,...desempacota(m[2])])];sujo=true};
+  const soma=()=>{
+    for(const [k,c] of [["feitos","ok"],["mais","mais"],["menos","menos"],["novas","novas"]])est[k]=[...new Set([...est[k],...desempacota(m.get(c))])];
+    const ja=new Set(est.livres.map(g=>g[0].map(v=>v.toFixed(5)).join()));
+    for(const g of (m.get("livres")||"").split("_").filter(Boolean)){
+      const l=g.split(";").map(p=>p.split(",").map(Number));
+      if(l.length>1&&l.every(p=>p.length===2&&p.every(isFinite))&&!ja.has(l[0].map(v=>v.toFixed(5)).join()))est.livres.push(l);
+    }
+    sujo=true;
+  };
   if(igual&&est.vias){soma();return false}
   if(est.vias&&!confirm("Trocar o contorno deste aparelho pelo que veio no link? As ruas já verdes continuam marcadas."))return false;
   est.area=A;est.vias=null;soma();return true;
 }
 
 // Desenho da área: pontos arrastáveis, "+" no meio de cada lado e histórico
+const LEGENDA="Laranja: falta. Verde: feita. Roxo: rua nova. Cinza: fora da lista.";
 let buscando=false,passado=[],futuro=[],ferr="ponto",poli=null;
 const icone=(c,t)=>L.divIcon({className:c,html:"<i>"+t+"</i>",iconSize:[44,44]});
 const arred=l=>[+l.lat.toFixed(6),+l.lng.toFixed(6)];
@@ -1090,13 +1185,14 @@ $("fQuadro").onclick=()=>{
 };
 function modo(){
   const uso=!!est.vias;$("fArea").hidden=uso;$("fUso").hidden=!uso;$("ferr").hidden=uso;desenha();
-  if(uso)aviso("Laranja: falta passar. Verde: já passou.");
+  $("ferr2").hidden=!uso;if(uso)aviso(LEGENDA);
 }
 mapa.on("click",e=>{if(est.vias||buscando||ferr!=="ponto")return;lembra();est.area=encaixa(arred(e.latlng));desenha()});
 mapa.on("zoomend resize",()=>{if(!est.vias&&!buscando)desenha()});
-$("bBusca").onclick=async()=>{
+$("bBusca").onclick=buscar;
+async function buscar(){
   buscando=true;desenha();aviso("Buscando as ruas no OpenStreetMap…");
-  const q=`[out:json][timeout:40];way["highway"~"^(trunk|primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link|trunk_link)$"](poly:"${est.area.map(p=>p.join(" ")).join(" ")}");out tags geom;`;
+  const q=`[out:json][timeout:40];(way["highway"~"^(trunk|primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link|trunk_link|road)$"](${caixa().map(v=>v.toFixed(6)).join(",")});way["highway"="service"]["service"!~"^(driveway|parking_aisle|drive-through)$"](${caixa().map(v=>v.toFixed(6)).join(",")}););out tags geom;`;
   let vias=null;
   for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){
     const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),45000);
@@ -1104,20 +1200,20 @@ $("bBusca").onclick=async()=>{
       const r=await fetch(u,{method:"POST",body:new URLSearchParams({data:q}),signal:ab.signal});
       if(!r.ok)continue;
       const j=await r.json();
-      vias=j.elements.filter(e=>e.geometry).map(e=>{const o=(e.tags||{}).oneway;return{id:e.id,n:(e.tags||{}).name||"Rua sem nome no mapa",m:o==="yes"?1:o==="-1"?-1:0,g:e.geometry.map(p=>[p.lat,p.lon])}});
+      vias=j.elements.filter(e=>e.geometry).map(e=>{const o=(e.tags||{}).oneway;return{id:e.id,n:(e.tags||{}).name||"Sem nome "+String(e.id).slice(-4),s:(e.tags||{}).highway==="service"?1:0,m:o==="yes"?1:o==="-1"?-1:0,g:e.geometry.map(p=>[p.lat,p.lon])}});
       if(vias.length)break;
     }catch(e){}finally{clearTimeout(tm)}
   }
   buscando=false;
-  if(!vias||!vias.length){desenha();aviso(vias?"Nenhuma rua nessa área. Confira o contorno.":"Não consegui buscar as ruas. Verifique a internet e tente de novo.",true);return}
-  est.vias=vias;montar();sujo=true;salvar();modo();mapa.fitBounds(est.area);
-};
+  if(!vias||!vias.length){desenha();if(est.vias)return aviso("Não consegui atualizar as ruas vizinhas. Recarregue a página para tentar de novo.",true);aviso(vias?"Nenhuma rua nessa área. Confira o contorno.":"Não consegui buscar as ruas. Verifique a internet e tente de novo.",true);return}
+  salvar();est.vias=vias;est.margem=1;montar();sujo=true;salvar();modo();mapa.fitBounds(est.area);
+}
 
 const veio=recebe();
 if(est.vias)montar();
 modo();
 if(est.area.length>2)mapa.fitBounds(est.area);
-if(veio){salvar();$("bBusca").click()}
+if(veio||(est.vias&&est.margem!==1)){salvar();buscar()}
 addEventListener("hashchange",()=>{if(location.hash.startsWith("#area="))location.reload()});
 </script>
 </body>

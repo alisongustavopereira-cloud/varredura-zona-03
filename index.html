@@ -724,6 +724,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 #fCorpo h3{font-size:16px;margin:26px 0 8px}.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.kpis>div{border:1px solid #d5dbe0;border-radius:12px;padding:12px;display:flex;flex-direction:column}.kpis span{font-size:14px;color:#4a5661}.kpis strong{font-size:30px;line-height:1.2}.kpis small{font-size:13px;color:#4a5661}
 .barras>div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-bottom:10px;font-size:15px}.barras span{overflow-wrap:anywhere}.barras b{font-variant-numeric:tabular-nums}.barras em{grid-column:1/-1;height:10px}.barras i{display:block;height:100%;min-width:3px;background:#2563eb;border-radius:0 4px 4px 0}
 .exec{font-size:17px;line-height:1.5}.obs{font-size:13px;color:#4a5661}.calor{width:100%;border:1px solid #d5dbe0;border-radius:10px}.leg{display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5661;margin-top:6px}.leg i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#fdba8c,#7f1410)}#docCorpo .kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#docCorpo .barras i{print-color-adjust:exact;-webkit-print-color-adjust:exact}.rola{overflow-x:auto}.evo th,.evo td{white-space:nowrap;padding:10px 8px;font-size:14px}.evo th:not(:first-child),.evo td{text-align:right}.evo td:first-child{text-align:left}
+.sembk #bAnt,.celular #bArea,.celular #bLimpa,.celular #bZera,.celular #bAnt{display:none!important}body:not(.celular) #soPC{display:none}#soPC{flex-basis:100%;margin:4px 0;font-size:14px;color:#4a5661}
 #onde{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1500;background:#fff4e5;border:1px solid #ea6a0a;border-radius:10px;padding:12px 14px;font-size:15px}
 #barra{height:8px;border-radius:4px;background:#f3c9a5;margin-top:4px;overflow:hidden}
 #barra i{display:block;height:100%;width:0;background:#15803d}
@@ -761,8 +762,8 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 <div id="balao" role="alert" hidden></div>
 <video id="previa" playsinline muted autoplay hidden></video>
 <nav id="ferr2" class="ferr" aria-label="Ferramentas" hidden>
-  <button id="gCam" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button>
-  <button id="gGrava" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>Gravar</span></button>
+  <button id="gCam" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotos</button>
+  <button id="gGrava" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>Vídeo</span></button>
   <button id="bPerto" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.500 7 11 7 11z"/><circle cx="12" cy="10" r="2"/></svg>Guiar</button>
   <button id="bSeguir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Eu</button>
   <button id="gUni"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16M2 21h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>Unidade</button>
@@ -782,6 +783,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 </div>
 <footer id="fArea">
   <button id="bBusca" class="p" disabled>Buscar ruas</button>
+  <button id="bVolta" hidden>Voltar sem mudar</button>
 </footer>
 <footer id="fUso" hidden>
   <button id="bGPS" class="p">Iniciar</button>
@@ -808,6 +810,8 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
     <button class="bEst so-prob">Estatísticas</button>
     <button id="bCSV" class="so-prob">Planilha</button>
     <button id="bArea" class="so-ruas">Mudar a área</button>
+    <p id="soPC" class="so-ruas">O contorno e o reinício só mudam pelo computador, para nada se perder na rua.</p>
+    <button id="bAnt" class="so-ruas" style="flex-basis:100%">Voltar ao contorno anterior</button>
     <button id="bZera" class="so-ruas">Reiniciar mapeamento</button>
     <button id="bLimpa" class="so-ruas" style="flex-basis:100%">Limpar delimitação</button>
   </div>
@@ -832,7 +836,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 const CFG={centro:[-23.428,-51.920],zoom:15,trecho:20,raio:22,angulo:35,precisaoMax:35,passo:4,puloMax:120,tempoMax:15};
 const CH="varredura-v1", $=id=>document.getElementById(id);
 const VERDE="#15803d", LARANJA="#ea6a0a", ROXO="#7c3aed", CINZA="#66727d", MARGEM=400;
-let est={area:[],vias:null,margem:0,feitos:[],mais:[],menos:[],novas:[],livres:[],trilha:[],
+let est={bk:null,area:[],vias:null,margem:0,feitos:[],mais:[],menos:[],novas:[],livres:[],trilha:[],
   tr:{},pend:{},liv:{},oc:{},ft:{},cf:{},pi:{},tp:0,areaTs:0,areaPend:0,sess:null,inicio:0,desde:null,k:"",pasta:"",ap:""};
 try{const s=JSON.parse(localStorage.getItem(CH));if(s)est=Object.assign(est,s)}catch(e){}
 if(!est.ap)est.ap=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1057,7 +1061,7 @@ function posicao(ev){
   // fora do contorno: percurso livre, com fotos mais espaçadas e sem contar no bairro
   const fora=foraArea({la,lo});
   if(cam&&(fora?dFoto>=FOTO_FORA:dFoto>=FOTO_M&&nova)&&!jaFotografada(fixo,fora?30:10)){dFoto=0;tiraFoto()}
-  if(fora!==estavaFora){if(fora)balao(cam?"Fora do bairro: percurso livre. Fotografando, sem contar no mapeamento.":"Fora do bairro: percurso livre. Ligue a câmera para fotografar.");else if(estavaFora!==null)balao("Você entrou no bairro. O mapeamento começou a contar.");estavaFora=fora}
+  if(fora!==estavaFora){if(fora)balao(cam?"Fora do bairro: percurso livre. Fotografando, sem contar no mapeamento.":"Fora do bairro: percurso livre. Ligue Fotos para fotografar.");else if(estavaFora!==null)balao("Você entrou no bairro. O mapeamento começou a contar.");estavaFora=fora}
   if(fora)aviso("Percurso livre, fora do bairro · GPS ±"+Math.round(c.accuracy)+" m");
   feita=!!(cam&&!fora&&pisando&&pisando.ok&&!nova);
   guia();
@@ -1313,16 +1317,32 @@ $("bGPX").onclick=async()=>{
   baixa(g+"</trkseg></trk></gpx>","application/gpx+xml",nomePadrao("Trajeto")+".gpx");
 };
 $("bZera").onclick=()=>{
-  if(travado()||!confirm("Começar do zero o mapeamento "+mN()+" em todos os aparelhos? As ruas voltam para laranja. Problemas e fotos continuam guardados. Para uma nova auditoria, encerre este mapeamento em vez de reiniciar."))return;
+  if(rodando()||travado()||!confirm("Começar do zero o mapeamento "+mN()+" em todos os aparelhos? As ruas voltam para laranja. Problemas e fotos continuam guardados. Para uma nova auditoria, encerre este mapeamento em vez de reiniciar."))return;
   parar(true);zeraRuas();salvar();placar();$("painel").hidden=true;aviso("Reiniciado. Toque em Iniciar.");sinc();
 };
 $("bLimpa").onclick=()=>{
-  if(travado())return;
+  if(travado()||rodando())return;
   if(!confirm("Apagar o contorno do bairro em todos os aparelhos? Problemas e fotos continuam guardados. Se você redesenhar, as ruas já feitas voltam verdes."))return;
   const antes=est.area;$("bArea").onclick();lembra(antes);est.area=[];est.areaTs=Date.now();est.areaPend=1;editando=false;sujo=true;salvar();desenha();sinc();
 };
+// Cópia do contorno anterior: sempre dá para voltar
+const poucas=v=>v&&v.length<1500?v:null;
+function guardaArea(m){if(est.area.length>2)est.bk={area:est.area,vias:poucas(est.vias),ts:est.areaTs,margem:est.margem,n:est.vias?est.vias.length:0,q:Date.now(),m}}
+const mesma=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function voltaArea(){
+  const b=est.bk;if(!b)return;
+  const atual=est.vias&&!mesma(est.area,b.area)?{area:est.area,vias:poucas(est.vias),ts:est.areaTs,margem:est.margem,n:est.vias.length,q:Date.now(),m:"troca"}:null,so=b.m==="edita"&&est.areaTs===b.ts;
+  est.area=b.area;est.vias=b.vias;est.margem=b.margem;est.bk=atual;passado=[];futuro=[];
+  if(!est.vias){editando=true;modo();await buscar();return}
+  if(!so){est.areaTs=Date.now();est.areaPend=1}
+  editando=false;todos=[];montar();sujo=true;salvar();modo();mapa.fitBounds(est.area);$("painel").hidden=true;aviso("Contorno anterior de volta. As ruas já feitas continuam verdes.");sinc();
+}
+function rodando(){if(vigia===null)return false;alert("Toque em Pausar antes de mexer no contorno ou reiniciar.");return true}
+$("bVolta").onclick=voltaArea;
+$("bAnt").onclick=()=>{const b=est.bk;if(rodando()||travado()||!b)return;if(confirm("Voltar ao contorno anterior, com "+b.area.length+" pontos"+(b.n?" e "+b.n+" ruas ou trechos de rua":"")+", em todos os aparelhos? O contorno de agora fica guardado."))voltaArea()};
 $("bArea").onclick=()=>{
-  if(travado())return;
+  if(travado()||rodando())return;
+  guardaArea("edita");
   editando=true;parar(true);salvar();est.vias=null;todos=[];trechos=[];cRuas.clearLayers();cLivres.clearLayers();if(pincel)usaPincel(pincel);mapa.closePopup();sujo=true;salvar();
   $("painel").hidden=true;placar();passado=[];futuro=[];ferramenta("ponto");modo();if(est.area.length>2)mapa.fitBounds(est.area,{padding:[50,50]});
 };
@@ -1350,7 +1370,7 @@ function nuvem(){
   if(!navigator.onLine||erroNuvem){e.className="erro";e.textContent=(navigator.onLine?"Nuvem fora do ar. ":"Sem internet, mapeando normal. ")+(f||"Tudo salvo no aparelho.");return}
   e.className=n||naFila?"fila":ultimaSinc?"ok":"";
   e.textContent=n||naFila?(f||"Enviando para a nuvem…"):ultimaSinc?"Salvo "+new Date(ultimaSinc).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"Conectando à nuvem…";
-  const k=iaLigada?iaFila().length:0,t=iaLigada&&iaMsg&&k?iaMsg:k?"IA: "+k+" na fila":"";if(iaUso)e.textContent+=" · IA "+iaUso.hoje+"/"+iaUso.limite+" · "+usd(iaUso.custo);if(t)e.textContent+=" · "+t.replace("IA: ","");if(semRede)e.textContent+=" · Offline ok";
+  const k=iaLigada?iaFila().length:0,t=iaLigada&&iaMsg&&k?iaMsg:k?"IA: "+k+" na fila":"";if(iaUso&&!/chave|crédito/.test(t))e.textContent+=" · IA "+iaUso.hoje+"/"+iaUso.limite+" · "+usd(iaUso.custo);if(t)e.textContent+=" · "+(/chave|crédito/.test(t)?t:t.replace("IA: ",""));if(semRede)e.textContent+=" · Offline ok";
 }
 function sinc(){
   if(!est.k)return Promise.resolve();
@@ -1396,6 +1416,7 @@ function recebeNuvem(r){
     delete est.pi[x.tipo+"/"+x.id];
   }
   if(r.area&&r.area.area&&r.area.ts>est.areaTs&&!editando&&!buscando){
+    if(est.vias&&!mesma(est.area,r.area.area)){guardaArea("nuvem");if(!celular)setTimeout(()=>balao("O contorno foi trocado em outro aparelho. O anterior está em Listas, Ruas: Voltar ao contorno anterior."),500)}
     est.area=r.area.area;est.vias=r.area.vias;est.areaTs=r.area.ts;est.areaPend=0;est.margem=(est.vias||[]).some(v=>"r" in v)?2:1;passado=[];futuro=[];
     if(est.vias&&est.area.length>2){montar();modo();if(vigia===null)mapa.fitBounds(est.area)}
     else{parar(true);est.area=[];est.vias=null;todos=[];trechos=[];idx.clear();grade.clear();cRuas.clearLayers();mapa.closePopup();placar();modo()}
@@ -1464,7 +1485,8 @@ const FOTO_M=15,FOTO_FORA=40;
 let estavaFora=null;
 const foraArea=d=>est.area.length>2&&!naCaixa(d.la,d.lo,caixa());
 let cam=false,fluxo=null;
-try{cam=localStorage.getItem("varredura-cam")==="1"}catch(e){}
+const celular=matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700;document.body.classList.toggle("celular",celular);
+try{const v=localStorage.getItem("varredura-cam");cam=v===null?celular:v==="1"}catch(e){}
 $("gCam").setAttribute("aria-pressed",cam);
 async function ligaCam(){
   if(fluxo&&fluxo.active&&fluxo.getVideoTracks().every(t=>t.readyState==="live"&&!t.muted)){$("previa").hidden=false;$("previa").play().catch(()=>{});return true}
@@ -1474,14 +1496,14 @@ async function ligaCam(){
     $("previa").srcObject=fluxo;$("previa").hidden=false;$("previa").play().catch(()=>{});return true;
   }catch(e){
     fluxo=null;cam=false;$("gCam").setAttribute("aria-pressed",false);$("previa").hidden=true;
-    balao(e.name==="NotAllowedError"?"Câmera bloqueada. Libere a câmera para este site e toque em Câmera de novo.":"Não consegui abrir a câmera. O mapa continua funcionando.");return false;
+    balao(e.name==="NotAllowedError"?"Câmera bloqueada. Libere a câmera para este site e toque em Fotos de novo.":"Não consegui abrir a câmera. O mapa continua funcionando.");return false;
   }
 }
 function desligaCam(){if(fluxo)fluxo.getTracks().forEach(t=>t.stop());fluxo=null;$("previa").srcObject=null;$("previa").hidden=true}
 $("gCam").onclick=async()=>{
   if(cam&&rec)await paraVideo();
   cam=!cam;$("gCam").setAttribute("aria-pressed",cam);
-  if(cam){if(await ligaCam())balao(vigia===null?"Câmera pronta. Toque em Iniciar para fotografar as ruas.":"Câmera ligada: uma foto a cada "+FOTO_M+" metros.")}else desligaCam();
+  if(cam){if(await ligaCam())balao(vigia===null?"Fotos automáticas prontas. Toque em Iniciar.":"Fotos automáticas ligadas: uma a cada "+FOTO_M+" metros.")}else desligaCam();
   try{localStorage.setItem("varredura-cam",cam?"1":"0")}catch(e){}
 };
 function jaFotografada(f,raio=10){
@@ -1525,9 +1547,14 @@ async function gravaVideo(){
   if(vigia===null)iniciar();
   if(vigia===null)return;
   if(!cam){cam=true;$("gCam").setAttribute("aria-pressed",true);try{localStorage.setItem("varredura-cam","1")}catch(e){}}
-  if(!await ligaCam())return;
-  let som=null;try{som=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){balao("Sem microfone: o vídeo vai ficar mudo.")}
-  if(!await ligaCam())return;
+  let som=null;
+  try{
+    const q={facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},novo=await navigator.mediaDevices.getUserMedia({audio:true,video:q});
+    if(fluxo)fluxo.getTracks().forEach(t=>t.stop());
+    fluxo=new MediaStream(novo.getVideoTracks());som=new MediaStream(novo.getAudioTracks());
+    $("previa").srcObject=fluxo;$("previa").hidden=false;await $("previa").play().catch(()=>{});
+  }catch(e){balao("Sem microfone: o vídeo vai ficar mudo.")}
+  if(!await ligaCam()){if(som)som.getTracks().forEach(t=>t.stop());return}
   try{const q=await navigator.storage.estimate();if(q.quota-q.usage<4e8)balao("Pouco espaço livre. Salve e apague vídeos antigos.")}catch(e){}
   try{navigator.storage.persist()}catch(e){}
   const tipo=["video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
@@ -1550,7 +1577,7 @@ async function gravaVideo(){
   R.start(3000);botaoGrava();
 }
 function paraVideo(){if(rec&&rec.state!=="inactive")rec.stop();return recFim||Promise.resolve()}
-function botaoGrava(){$("gGrava").setAttribute("aria-pressed",!!rec);$("gGrava").lastElementChild.textContent=rec?dur(Date.now()-recM.ini):"Gravar"}
+function botaoGrava(){$("gGrava").setAttribute("aria-pressed",!!rec);$("gGrava").lastElementChild.textContent=rec?dur(Date.now()-recM.ini):"Vídeo"}
 setInterval(()=>{if(rec)botaoGrava()},1000);
 let ocupado=false;
 $("gGrava").onclick=async()=>{if(ocupado)return;ocupado=true;try{if(rec)await paraVideo();else await gravaVideo()}finally{ocupado=false}};
@@ -2291,6 +2318,7 @@ $("fQuadro").onclick=()=>{
 };
 function modo(){
   const uso=!!est.vias;$("fArea").hidden=uso;$("fUso").hidden=!uso;$("ferr").hidden=uso;desenha();
+  $("bVolta").hidden=uso||!est.bk;document.body.classList.toggle("sembk",!est.bk||!uso||mesma(est.bk.area,est.area));
   $("ferr2").hidden=!uso;if(uso)aviso(LEGENDA);
 }
 mapa.on("click",e=>{if(est.vias||buscando||ferr!=="ponto")return;lembra();est.area=encaixa(arred(e.latlng));desenha()});
@@ -2315,6 +2343,8 @@ async function buscar(){
   salvar();est.vias=vias;est.margem=2;est.areaTs=Date.now();est.areaPend=1;editando=false;montar();sujo=true;salvar();modo();mapa.fitBounds(est.area);sinc();
 }
 
+// Se a edição ficou pela metade no celular, volta ao contorno que valia
+if(celular&&!est.vias&&est.bk&&est.bk.m==="edita"&&est.bk.vias&&est.areaTs===est.bk.ts){est.area=est.bk.area;est.vias=est.bk.vias;est.margem=est.bk.margem;est.bk=null;sujo=true}
 const novaChave=leChave();
 if(est.vias)montar();
 modo();desenhaOc();nuvem();rotulo();

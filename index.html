@@ -720,6 +720,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 .item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #d5dbe0;break-inside:avoid}.item img{width:38%;object-fit:cover;align-self:flex-start;border-radius:6px}
 @media print{@page{size:A4;margin:14mm}html,body{height:auto;overflow:visible;display:block}body>*:not(#doc){display:none!important}#doc{position:static;display:block;padding:0}#doc .topo{display:none}#docCorpo{overflow:visible;padding:0;max-width:none;font-size:11pt}#docCorpo th,#docCorpo td{padding:4px 7px}#docCorpo article{padding:0}#docCorpo ol{margin:4px 0}.assina{margin-top:40px;break-inside:avoid}#docCorpo article>img{max-height:60mm}#docCorpo article+article{border:0;break-before:page}#docCorpo th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 #guia{position:absolute;left:10px;right:88px;top:10px;z-index:1001;background:#17202a;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:12px;align-items:center;box-shadow:0 2px 8px #0005}#gSeta{font-size:34px;line-height:1;min-width:34px;text-align:center}#gTxt{font-size:18px;line-height:1.25}#gSub{font-size:14px;color:#d5dbe0}#gSub a{color:#9ec5ff}.guiando #balao{top:112px}
+#menu{position:fixed;left:0;right:0;bottom:0;z-index:2500;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px #0006;padding:16px 14px calc(12px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}#menu>button{width:100%}#mTit{font-size:17px;overflow-wrap:anywhere}#mOps{display:flex;flex-direction:column;gap:8px;margin:12px 0 8px}#mOps p{margin:4px 0;overflow-wrap:anywhere}#mOps button{min-height:52px}#doc .topo{flex-wrap:wrap;gap:8px}#doc .topo h2{flex:1 0 100%}#doc .topo button{flex:1}
 #onde{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:1500;background:#fff4e5;border:1px solid #ea6a0a;border-radius:10px;padding:12px 14px;font-size:15px}
 #barra{height:8px;border-radius:4px;background:#f3c9a5;margin-top:4px;overflow:hidden}
 #barra i{display:block;height:100%;width:0;background:#15803d}
@@ -740,7 +741,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 #lista button{width:100%;border:0;border-bottom:1px solid #e6eaed;border-radius:0;display:flex;justify-content:space-between;gap:12px;text-align:left;font-weight:500;padding:12px 14px}
 #lista span:last-child{white-space:nowrap;color:#4a5661}
 #acoes{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid #d5dbe0}
-#acoes button{flex:1 1 45%;font-size:15px}
+#acoes button{flex:1 1 45%;font-size:15px}#painel.prob #acoes button{flex-basis:30%;font-size:14px;padding:6px 4px;line-height:1.15}
 .leaflet-popup-content button{width:100%;margin-top:8px}
 </style>
 </head>
@@ -792,9 +793,12 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
     <button id="bEnc" class="p so-map" style="flex-basis:100%"></button>
     <button id="bRel" class="p so-prob">Relatório</button>
     <button id="bOrdens" class="p so-prob">Ordens de serviço</button>
+    <button id="bPProb" class="so-prob">Compartilhar lista</button>
+    <button id="bLinks" class="so-prob">Links públicos</button>
     <button id="bSet" class="so-prob">Setores</button>
     <button id="bIA" class="so-prob"></button>
     <button id="bEnvia" class="p so-ruas" style="flex-basis:100%">Abrir em outro aparelho</button>
+    <button id="bPRuas" class="so-ruas" style="flex-basis:100%">Compartilhar lista de ruas</button>
     <button id="bGPX" class="so-ruas">Trajeto (GPX)</button>
     <button id="bCSV" class="so-prob">Planilha</button>
     <button id="bArea" class="so-ruas">Mudar a área</button>
@@ -803,7 +807,8 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
   </div>
 </section>
 <section id="ficha" class="cheia" hidden><div class="topo"><h2 id="fTit"></h2><button id="fFecha">Fechar</button></div><div id="fCorpo"></div></section>
-<section id="doc" class="cheia" hidden><div class="topo"><h2 id="docTit"></h2><button id="docPrint" class="p">Imprimir ou PDF</button><button id="docFecha">Fechar</button></div><div id="docCorpo"></div></section>
+<section id="doc" class="cheia" hidden><div class="topo"><h2 id="docTit"></h2><button id="docEnvia" class="p">Compartilhar</button><button id="docPrint">Imprimir</button><button id="docFecha">Fechar</button></div><div id="docCorpo"></div></section>
+<section id="menu" hidden><strong id="mTit"></strong><div id="mOps"></div><button id="mFecha">Fechar</button></section>
 <section id="tipos" hidden><strong id="tpTit"></strong><div id="tpGrade"></div><button id="tpCanc">Cancelar</button></section>
 <section id="galeria" hidden><div class="topo"><h2>Fotos</h2><button id="gFecha">Fechar</button></div><div id="gFotos"></div></section>
 <button id="claquete" hidden><span id="clH"></span><small>Filme esta tela por 3 segundos com a DJI, já gravando.<br>Toque para fechar.</small></button>
@@ -1269,7 +1274,11 @@ function ligaGuia(sim){
 }
 $("bPerto").onclick=()=>ligaGuia(!guiando);
 $("bSeguir").onclick=()=>{$("painel").hidden=true;segue=true;if(carro)mapa.setView(carro.getLatLng(),17);else aviso("Toque em Iniciar para localizar o carro.")};
-function baixa(txt,tipo,nome){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function baixa(txt,tipo,nome){
+  if(tipo.startsWith("text/csv")||tipo.includes("gpx")){const q=new File([txt],nome,{type:tipo.split(";")[0]});if(navigator.canShare&&navigator.canShare({files:[q]})&&matchMedia("(pointer:coarse)").matches){menu(nome,[["Enviar arquivo",()=>mandaArquivo(q),"p"],["Baixar",()=>salvaArq(txt,tipo,nome)]]);return}}
+  salvaArq(txt,tipo,nome);
+}
+function salvaArq(txt,tipo,nome){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 $("bGPX").onclick=async()=>{
   let T=est.trilha.map(p=>[...p,est.ap]);
@@ -1279,7 +1288,7 @@ $("bGPX").onclick=async()=>{
   T.sort((a,b)=>a[3]<b[3]?-1:a[3]>b[3]?1:a[2]-b[2]);
   let g='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Varredura" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Varredura</name><trkseg>',u=null;
   for(const [a,o,t,ap] of T){if(u&&(t-u[0]>60||ap!==u[1]))g+="</trkseg><trkseg>";u=[t,ap];g+=`<trkpt lat="${a}" lon="${o}"><time>${new Date(t*1000).toISOString()}</time></trkpt>`}
-  baixa(g+"</trkseg></trk></gpx>","application/gpx+xml","varredura-"+hoje()+".gpx");
+  baixa(g+"</trkseg></trk></gpx>","application/gpx+xml",nomePadrao("Trajeto")+".gpx");
 };
 $("bZera").onclick=()=>{
   if(travado()||!confirm("Começar do zero o mapeamento "+mN()+" em todos os aparelhos? As ruas voltam para laranja. Problemas e fotos continuam guardados. Para uma nova auditoria, encerre este mapeamento em vez de reiniciar."))return;
@@ -1347,7 +1356,7 @@ async function umaSinc(){
   salvar();
 }
 function recebeNuvem(r){
-  est.pasta=r.pasta;est.desde=r.agora;
+  est.pasta=r.pasta;est.nome=r.nome;est.desde=r.agora;
   if(r.inicio>est.inicio){
     const novos=est.trilha.slice(est.tp).filter(p=>p[2]*1000>=r.inicio);
     est.trilha=est.trilha.slice(0,est.tp).filter(p=>p[2]*1000>=r.inicio);est.tp=est.trilha.length;est.trilha.push(...novos);est.inicio=r.inicio;
@@ -1411,7 +1420,7 @@ let erroFoto="";
 setInterval(enviaFotos,10000);contaFila();
 const urlFoto=id=>NUVEM+"/storage/v1/object/public/fotos/"+est.pasta+"/"+id+".jpg";
 async function poeFoto(img,id){
-  img.alt="Foto da rua";
+  img.alt="Foto da rua";img.dataset.foto=id;
   try{const f=await fila("readonly",s=>s.get(id));img.src=f?URL.createObjectURL(new Blob([f.buf],{type:"image/jpeg"})):urlFoto(id)}catch(e){img.src=urlFoto(id)}
 }
 function galeria(ids){
@@ -1541,7 +1550,7 @@ async function abreVid(m){
   const F=$("fCorpo");fichaId="";$("fTit").textContent=nomeVid(m);F.replaceChildren(el("p",{textContent:"Abrindo o vídeo…"}));$("ficha").hidden=false;
   let ps;try{ps=await fila("readonly",s=>s.getAll(IDBKeyRange.bound([m.id,0],[m.id,1e9])),"partes")}catch(e){F.replaceChildren(el("p",{textContent:"Não consegui abrir este vídeo."}));return}
   const tp=m.tipo.split(";")[0],ext=tp.includes("mp4")?"mp4":"webm",d=new Date(m.ini-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace("T","_").replace(/:/g,"-");
-  const nome=(nomeVid(m).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-")+"_"+d+"."+ext),arq=new File(ps.map(p=>p.buf),nome,{type:tp}),url=URL.createObjectURL(arq);
+  const nome=d+"_"+nomeArq(nomeVid(m))+"."+ext,arq=new File(ps.map(p=>p.buf),nome,{type:tp}),url=URL.createObjectURL(arq);
   const v=el("video",{src:url,controls:true,playsInline:true}),pr=problemas().filter(([,o])=>o.d.t*1000>=m.ini-2000&&o.d.t*1000<=m.fim+2000).sort((a,b)=>a[1].d.t-b[1].d.t);
   const salvo=()=>{m.salvo=1;fila("readwrite",s=>s.put(m),"videos").catch(()=>{})};
   const geo=el("p"),mostra=()=>{const p=posVideo(m,v.currentTime*1000);geo.textContent=p?(nomeRua(xy(...p))||"Rua não identificada")+" · "+p.join(", ")+" · "+new Date(m.ini+v.currentTime*1000).toLocaleTimeString("pt-BR"):"Sem GPS gravado neste ponto."};
@@ -1758,7 +1767,8 @@ function abreOc(id){
     campo("Protocolo do 156",txt("input",d.pr,v=>({pr:v,st:v&&["aberto","ordem"].includes(est.oc[id].d.st)?"protocolado":est.oc[id].d.st}))));
   const bot=(t,fn,cl)=>el("button",{textContent:t,onclick:fn,className:cl||""});
   F.append(el("div",{className:"botoes"},
-    bot(d.os?"Ver ordem de serviço":"Gerar ordem de serviço",()=>{if(!est.oc[id].d.os)geraOS(id);abreOc(id);imprime([folhaOS(id)],"OS "+est.oc[id].d.os.n)},"p"),
+    bot(d.os?"Ver ordem de serviço":"Gerar ordem de serviço",()=>{if(!est.oc[id].d.os)geraOS(id);abreOc(id);imprime([folhaOS(id)],"OS "+est.oc[id].d.os.n,"OS "+setorDe(est.oc[id].d)+" "+est.oc[id].d.os.n,mDe(est.oc[id].d))},"p"),
+    bot("Compartilhar",()=>partilhaOc(id)),
     bot(d.ft?"Trocar foto":"Adicionar foto",()=>pedeFoto(async b=>{const f=await fotoArquivo(b,id);if(f){mudaOc(id,{ft:f});abreOc(id)}})),
     bot("Ver no mapa",()=>{$("ficha").hidden=$("painel").hidden=true;segue=false;mapa.setView([d.la,d.lo],18)}),
     bot("Apagar",()=>{if(confirm("Apagar este problema?")){mudaOc(id,{x:1});$("ficha").hidden=true;if(!$("painel").hidden)listar()}})));
@@ -1780,16 +1790,18 @@ function folhaOS(id){
     ...(d.ft?[i]:[]),el("p",{},el("a",{href:"https://www.google.com/maps?q="+d.la+","+d.lo,textContent:"Abrir local no mapa"})),
     el("div",{className:"assina"},el("span",{textContent:"Solicitante"}),el("span",{textContent:"Responsável do setor"}),el("span",{textContent:"Executado em ____/____/______"})));
 }
-function imprime(folhas,titulo){$("docCorpo").replaceChildren(...folhas);$("docTit").textContent=titulo;$("doc").hidden=false;$("docCorpo").scrollTop=0}
+function imprime(folhas,titulo,tipo,n){docArq=nomePadrao(tipo||titulo,n);$("docCorpo").replaceChildren(...folhas);$("docTit").textContent=titulo;$("doc").hidden=false;$("docCorpo").scrollTop=0}
 $("docFecha").onclick=()=>{$("doc").hidden=true};
-$("docPrint").onclick=async()=>{await Promise.all([...$("docCorpo").querySelectorAll("img")].map(i=>i.decode?i.decode().catch(()=>{}):0));const t=document.title;document.title=$("docTit").textContent;window.print();document.title=t};
+$("docPrint").onclick=async()=>{await Promise.all([...$("docCorpo").querySelectorAll("img")].map(i=>i.decode?i.decode().catch(()=>{}):0));const t=document.title;document.title=docArq;window.print();document.title=t};
 $("bOrdens").onclick=()=>{
   const novos=problemas().filter(([,o])=>!o.d.os&&o.d.st==="aberto"&&o.d.tp!=="A classificar"),sem=problemas().filter(([,o])=>o.d.tp==="A classificar").length;
   if(novos.length&&!confirm("Gerar "+novos.length+" ordem(ns) de serviço, uma por problema, já com o setor?"))return;
   novos.forEach(x=>geraOS(x[0]));
   const t=problemas().filter(([,o])=>o.d.os&&o.d.st!=="resolvido").sort((a,b)=>setorDe(a[1].d).localeCompare(setorDe(b[1].d))||a[1].d.t-b[1].d.t);
   if(!t.length){alert(sem?"Classifique os "+sem+" problemas antes de gerar as ordens.":"Nenhum problema em aberto.");return}
-  imprime(t.map(x=>folhaOS(x[0])),t.length+" ordens de serviço");
+  const abre=(l,n)=>{$("menu").hidden=true;imprime(l.map(x=>folhaOS(x[0])),l.length===1?"OS "+l[0][1].d.os.n:"Ordens de serviço "+n,"OS "+(n||"Todas"))},g={};t.forEach(x=>(g[setorDe(x[1].d)]=g[setorDe(x[1].d)]||[]).push(x));
+  const ss=Object.keys(g);if(ss.length===1){abre(t,ss[0]);return}
+  menu("Ordens de qual setor?",[["Todas ("+t.length+")",()=>abre(t,""),"p"],...ss.map(x=>[x+" ("+g[x].length+")",()=>abre(g[x],x)])]);
 };
 $("bSet").onclick=()=>{
   const c=JSON.parse(JSON.stringify(cfg())),F=$("fCorpo");fichaId="";$("fTit").textContent="Setores";
@@ -1818,7 +1830,7 @@ $("bCSV").onclick=()=>{
   const c=v=>{v=String(v??"");if(/^[=+@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const l=[["Mapeamento","Auditoria","OS","Setor","Prioridade","Descrição","Unidade","Tipo","Endereço aproximado","CEP aproximado","Latitude","Longitude","Data e hora","Situação","Protocolo 156","Foto","Mapa"],
     ...o.map(([,{d}])=>[mDe(d),mN()>1&&mDe(d)<mN()?audita(d,mN()).t:"",d.os?d.os.n:"",setorDe(d),d.pi||"Normal",d.ob,d.un,d.tp,lugar(d),d.cep,String(d.la).replace(".",","),String(d.lo).replace(".",","),new Date(d.t*1000).toLocaleString("pt-BR"),NOMEST[d.st],d.pr,d.ft?urlFoto(d.ft):"","https://www.google.com/maps?q="+d.la+","+d.lo])];
-  baixa("\ufeff"+l.map(r=>r.map(c).join(";")).join("\r\n"),"text/csv;charset=utf-8","problemas-"+hoje()+".csv");
+  baixa("\ufeff"+l.map(r=>r.map(c).join(";")).join("\r\n"),"text/csv;charset=utf-8",nomePadrao("Problemas")+".csv");
 };
 
 // Mapeamentos: várias tomadas formam um mapeamento. Encerrado, o próximo começa do zero e audita o anterior
@@ -1878,13 +1890,13 @@ const dc=t=>t?new Date(t).toLocaleDateString("pt-BR"):"—";
 function listaMapas(){
   const ms=mapas(),L=ms.length?ms:[mAtual()];$("tLista").textContent="Mapeamento "+mN()+(fechado()?" encerrado":" em andamento");
   $("lista").replaceChildren(...L.slice().reverse().map(m=>{const r=m.r&&m.fim?m.r:resumo(),p=r.km?Math.floor(r.kf/r.km*100):0;
-    return el("li",{},el("button",{onclick:()=>abreMapa(m)},el("span",{textContent:"Mapeamento "+m.n+" · "+(m.fim?dc(m.ini)+" a "+dc(m.fim):m.ini?"desde "+dc(m.ini):"não iniciado")}),el("span",{textContent:(m.fim?"encerrado · ":"")+p+"%"})))}));
+    return el("li",{},el("button",{onclick:()=>abreMapa(m)},el("span",{textContent:(m.ini?isoDia(m.ini)+" · ":"")+"Mapeamento "+m.n+(m.fim?" · até "+isoDia(m.fim):"")}),el("span",{textContent:(m.fim?"encerrado · ":"")+p+"%"})))}));
   $("bEnc").textContent=fechado()?"Iniciar mapeamento "+(mN()+1):"Encerrar mapeamento "+mN();
 }
 $("bEnc").onclick=()=>{if(fechado()){if(novoMapa())listar()}else encerra()};
 const linhaT=(a,b)=>el("tr",{},el("th",{textContent:a}),el("td",{textContent:String(b)}));
 function abreMapa(m){
-  const r=m.r&&m.fim?m.r:resumo(),c=m.n>1?comp(m.n):null,k=v=>(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1});fichaId="";$("fTit").textContent="Mapeamento "+m.n;
+  const r=m.r&&m.fim?m.r:resumo(),c=m.n>1?comp(m.n):null,k=v=>(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1});fichaId="";$("fTit").textContent=(m.ini?isoDia(m.ini)+" · ":"")+"Mapeamento "+m.n;
   $("fCorpo").replaceChildren(el("table",{className:"tab"},linhaT("Situação",m.fim?"Encerrado":"Em andamento"),linhaT("Início",dc(m.ini)),...(m.fim?[linhaT("Encerramento",dc(m.fim))]:[]),linhaT("Tomadas",tomadas(m.n).length),
     linhaT("Ruas percorridas",k(r.kf)+" de "+k(r.km)+" km"),linhaT("Ruas completas",r.rf+" de "+r.ruas),linhaT("Fotos",r.fotos),linhaT("Problemas novos",problemas().filter(x=>x[1].d.st!=="sugerido"&&mDe(x[1].d)===m.n).length),
     ...(c?[linhaT("Vindos de antes",c.total),linhaT("Resolvidos",c.ok),linhaT("Continuam",c.nao),linhaT("Falta conferir",c.conf+c.espera)]:[])),
@@ -1905,7 +1917,7 @@ function relatorio(n){
   const itemA=([,{d}])=>{const a=(d.aus||{})[n],f=(a&&a.ft)||(fotosPerto(d,n)[0]||[])[0],s=audita(d,n);
     return el("section",{className:"par"},el("strong",{textContent:d.tp+" · "+setorDe(d)+" · "+({ok:"Resolvido",nao:"Continua"}[s.k]||"Falta conferir")}),el("div",{},lugar(d)+" · registrado em "+dh(d.t)+(d.os?" · OS "+d.os.n:"")),
       el("div",{className:"lado"},el("figure",{},...(d.ft?[img(d.ft)]:[]),el("figcaption",{textContent:d.ft?"Antes":"Sem foto de antes"})),el("figure",{},...(f?[img(f)]:[]),el("figcaption",{textContent:f?"Depois":"Sem foto nova"}))))};
-  imprime([capa,...(ant.length?[el("article",{},el("h2",{textContent:"Antes e depois"}),...ant.map(itemA))]:[]),...(o.length?[el("article",{},el("h2",{textContent:n>1?"Problemas novos":"Problemas encontrados"}),...o.map(item))]:[])],"Relatório do mapeamento "+n+" "+hoje());
+  imprime([capa,...(ant.length?[el("article",{},el("h2",{textContent:"Antes e depois"}),...ant.map(itemA))]:[]),...(o.length?[el("article",{},el("h2",{textContent:n>1?"Problemas novos":"Problemas encontrados"}),...o.map(item))]:[])],"Relatório do mapeamento "+n,"Relatorio",n);
 }
 $("bRel").onclick=()=>relatorio(mN());
 // A IA compara a foto antiga com a nova, uma vez por problema em cada mapeamento
@@ -1923,6 +1935,131 @@ async function comparaAntigos(){
     if(j.situacao!=="incerto")balao("Auditoria: "+d.tp+(d.n?", "+d.n:"")+(j.situacao==="resolvido"?" parece resolvido.":" continua."));
   }
 }
+
+// Compartilhar: PDF pelo WhatsApp, link público do documento e localização
+let jsp=null;
+const carregaPDF=()=>jsp||(jsp=new Promise((ok,no)=>{const s=document.createElement("script");s.src="jspdf.umd.min.js";s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jsp=null;no(Error("pdf"))};document.head.append(s)}));
+async function fotoJpeg(id){
+  try{
+    const f=await fila("readonly",s=>s.get(id));let b;
+    if(f)b=new Blob([f.buf],{type:"image/jpeg"});else{const r=await fetch(urlFoto(id));if(!r.ok)return null;b=await r.blob()}
+    const u=URL.createObjectURL(b),i=new Image();i.src=u;await i.decode();
+    const e=Math.min(1,1000/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(i.naturalWidth*e);c.height=Math.round(i.naturalHeight*e);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    return{d:c.toDataURL("image/jpeg",.7),w:c.width,h:c.height};
+  }catch(e){return null}
+}
+// Monta o PDF a partir do documento que está na tela
+async function fazPDF(){
+  const J=await carregaPDF(),D=new J({unit:"mm",format:"a4",compress:true}),M=14,W=182,B=281;let y=M;
+  D.setProperties({title:$("docTit").textContent});
+  const limpa=t=>String(t).replace(/\u00a0/g," ").replace(/[^\u0000-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\n]/g,""),lh=s=>s*.46;
+  const cabe=h=>{if(y+h>B&&y>M){D.addPage();y=M}};
+  const fonte=(s,n,c)=>{D.setFont("helvetica",n?"bold":"normal");D.setFontSize(s);D.setTextColor(c||"#17202a")};
+  const txt=(t,s,n,c,x=M,w=W)=>{t=limpa(t).trim();if(!t)return;fonte(s,n,c);for(const l of D.splitTextToSize(t,w)){cabe(lh(s));D.text(l,x,y+s*.35);y+=lh(s)}};
+  const mede=(g,w,maxH)=>{const h=Math.min(maxH,w*g.h/g.w);return[h*g.w/g.h,h]};
+  const linhas=e=>{let o=[""];for(const n of e.childNodes)if(n.nodeName==="BR")o.push("");else if(n.nodeName==="STRONG"){o[o.length-1]+=n.textContent;if(o.length===1)o.t=n.textContent}else o[o.length-1]+=n.textContent;return o};
+  const tabela=e=>{const n=Math.max(...[...e.rows].map(r=>r.cells.length)),L=n===2?[W*.36,W*.64]:Array(n).fill(W/n);
+    for(const r of e.rows){const cs=[...r.cells].map((c,i)=>{fonte(10,c.nodeName==="TH");return D.splitTextToSize(limpa(c.textContent)||" ",L[i]-4)}),h=Math.max(...cs.map(c=>c.length))*4.6+3;cabe(h);let x=M;
+      cs.forEach((c,i)=>{const th=r.cells[i].nodeName==="TH";D.setDrawColor("#c6ced5");D.setFillColor(th?"#f1f4f6":"#ffffff");D.rect(x,y,L[i],h,"FD");fonte(10,th);D.text(c,x+2,y+5);x+=L[i]});y+=h}
+    y+=2};
+  const arts=[...$("docCorpo").children];
+  for(let a=0;a<arts.length;a++){
+    if(a){D.addPage();y=M}
+    for(const e of arts[a].children){
+      if(e.nodeName==="H1"){txt(e.textContent,17,1);y+=1}
+      else if(e.nodeName==="H2"){cabe(20);y+=3;txt(e.textContent,13,1);y+=1.5}
+      else if(e.nodeName==="TABLE")tabela(e);
+      else if(e.nodeName==="OL")[...e.children].forEach((l,i)=>txt(i+1+". "+l.textContent,10.5,0,null,M+3,W-3));
+      else if(e.nodeName==="IMG"){const g=e.dataset.foto&&await fotoJpeg(e.dataset.foto);if(g){const[w,h]=mede(g,W,62);cabe(h+3);y+=2;D.addImage(g.d,"JPEG",M,y,w,h);y+=h+2}}
+      else if(e.classList.contains("assina")){cabe(24);y+=18;const w=(W-12)/3;[...e.children].forEach((s,i)=>{const x=M+i*(w+6);D.setDrawColor("#17202a");D.line(x,y,x+w,y);fonte(9);D.text(limpa(s.textContent),x,y+4)});y+=8}
+      else if(e.classList.contains("item")){
+        const im=e.querySelector("img"),g=im&&await fotoJpeg(im.dataset.foto),t=linhas(e.querySelector("div")),[w,h]=g?mede(g,58,40):[0,0],x=g?M+62:M,tw=g?W-62:W;
+        fonte(10);const n=t.reduce((s,l)=>s+Math.max(1,D.splitTextToSize(limpa(l)||" ",tw).length),0);cabe(Math.max(h,n*lh(10.5))+5);
+        const y0=y;if(g)D.addImage(g.d,"JPEG",M,y,w,h);t.forEach((l,i)=>txt(l,i?10:10.5,!i,null,x,tw));y=Math.max(y,y0+h)+2;D.setDrawColor("#d5dbe0");D.line(M,y,M+W,y);y+=3;
+      }else if(e.classList.contains("par")){
+        const fs=[...e.querySelectorAll("figure")],gs=await Promise.all(fs.map(f=>{const i=f.querySelector("img");return i?fotoJpeg(i.dataset.foto):null}));
+        cabe(gs.some(Boolean)?72:20);txt(e.children[0].textContent,10.5,1);txt(e.children[1].textContent,10);y+=1;let mh=0;
+        gs.forEach((g,i)=>{const x=M+i*93;let h=0;if(g){const r=mede(g,89,50);h=r[1];D.addImage(g.d,"JPEG",x,y,r[0],h)}fonte(9,0,"#4a5661");D.text(limpa(fs[i].textContent),x,y+h+4);mh=Math.max(mh,h+6)});y+=mh;D.setDrawColor("#d5dbe0");D.line(M,y,M+W,y);y+=3;
+      }else{const l=e.nodeName==="A"?e:e.querySelector&&e.querySelector("a");
+        if(l&&l.href){cabe(6);fonte(10,0,"#1d4ed8");D.textWithLink(limpa(l.textContent)+": "+l.href,M,y+4,{url:l.href});y+=6}
+        else{txt(e.textContent,e.classList.contains("nota")?9.5:10.5,0,e.classList.contains("nota")?"#4a5661":null);y+=1.5}}
+    }
+  }
+  const n=D.getNumberOfPages();for(let i=1;i<=n;i++){D.setPage(i);fonte(8,0,"#4a5661");D.text(i+" de "+n,M+W,290,{align:"right"})}
+  return D.output("blob");
+}
+const isoDia=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function nomePadrao(tipo,n){
+  n=n||mN();const m=mapas().find(x=>x.n===n)||mAtual(),d=isoDia(m.ini||Date.now()),h=hoje();
+  return[d,nomeArq(est.nome||"Zona 3"),"Mapeamento-"+n,nomeArq(tipo),...(h!==d?["emitido-"+h]:[])].join("_");
+}
+let docArq="documento";
+const nomeArq=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"documento";
+// Folha de opções: cada toque já é o gesto que o iPhone exige para abrir o compartilhar
+function menu(titulo,ops){
+  $("mTit").textContent=titulo;$("mOps").replaceChildren(...ops.map(o=>typeof o==="string"?el("p",{textContent:o}):el("button",{textContent:o[0],className:o[2]||"",onclick:o[1]})));$("menu").hidden=false;
+}
+$("mFecha").onclick=()=>{$("menu").hidden=true};
+function mandaTexto(t){
+  if(navigator.share)navigator.share({text:t}).catch(()=>{});
+  else open("https://wa.me/?text="+encodeURIComponent(t),"_blank","noopener");
+}
+async function mandaArquivo(arq){
+  if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]})}catch(e){}}
+  else{const a=el("a",{href:URL.createObjectURL(arq),download:arq.name});a.click();aviso("Arquivo baixado. Anexe no WhatsApp.")}
+}
+const zap=t=>open("https://wa.me/?text="+encodeURIComponent(t),"_blank","noopener");
+$("docEnvia").onclick=async()=>{
+  const tit=$("docTit").textContent;menu(tit,["Montando o PDF…"]);let b;
+  try{b=await fazPDF()}catch(e){console.error(e);menu(tit,["Não consegui montar o PDF. Verifique a internet e tente de novo."]);return}
+  if($("menu").hidden)return;
+  const arq=new File([b],docArq+".pdf",{type:"application/pdf"}),mb=(b.size/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1});
+  const ops=()=>menu(tit,[["Enviar PDF ("+mb+" MB)",()=>mandaArquivo(arq),"p"],["Criar link público",cria],["Baixar PDF",()=>baixa(b,"application/pdf",arq.name)]]);
+  async function cria(){
+    if(!est.k){menu(tit,["Este aparelho não está ligado à nuvem."]);return}
+    if(!confirm("Criar link público? Qualquer pessoa com o link abre este documento, com endereços e fotos, sem senha. Confira se não aparecem rostos ou placas."))return;
+    menu(tit,["Enviando para a nuvem…"]);
+    try{
+      const r=await fetch(NUVEM+"/functions/v1/publica",{method:"POST",headers:{apikey:PUB,"x-chave":est.k,"x-nome":docArq,"Content-Type":"application/pdf"},body:b}),j=await r.json();if(!r.ok)throw Error(j.erro);
+      const id="doc-"+novoId();est.cf[id]={d:{n:tit,u:j.url,c:j.caminho,t:Date.now()},ts:Date.now()};muda("config",id);salvar();sinc();menuLink(tit,j.url);
+    }catch(e){menu(tit,[e.message==="grande"?"O documento passou de 20 MB. Divida por setor.":"Não consegui criar o link. Tente de novo.",["Voltar",ops]])}
+  }
+  ops();
+};
+function menuLink(tit,u){
+  const t=tit+"\n"+u;menu("Link público criado",[tit,["Compartilhar link",()=>mandaTexto(t),"p"],["Abrir no WhatsApp",()=>zap(t)],["Copiar link",async()=>{try{await navigator.clipboard.writeText(u);menu("Link copiado",[u])}catch(e){prompt("Copie o link:",u)}}],["Abrir o documento",()=>open(u,"_blank","noopener")]]);
+}
+// Links públicos já criados: ver, reenviar e apagar
+function telaLinks(){
+  const F=$("fCorpo"),L=Object.entries(est.cf).filter(([k,o])=>k.startsWith("doc-")&&!o.d.x).sort((a,b)=>b[1].d.t-a[1].d.t);fichaId="";$("fTit").textContent="Links públicos";
+  F.replaceChildren(el("p",{textContent:L.length?"Quem tiver o link abre o documento sem senha. Apague quando não precisar mais.":"Nenhum link público ativo."}),...L.map(([k,{d}])=>el("section",{className:"par"},el("strong",{textContent:d.n}),el("div",{textContent:"Criado em "+dh(d.t/1000)}),
+    el("div",{className:"dupla",style:"margin-top:8px"},el("button",{textContent:"Apagar link",onclick:async()=>{
+      if(!confirm("Apagar este link? Quem recebeu não consegue mais abrir o documento."))return;
+      try{const r=await fetch(NUVEM+"/functions/v1/publica",{method:"DELETE",headers:{apikey:PUB,"x-chave":est.k,"Content-Type":"application/json"},body:JSON.stringify({caminho:d.c})});if(!r.ok)throw 0;est.cf[k]={d:{...d,x:1},ts:Date.now()};muda("config",k);salvar();sinc();telaLinks()}catch(e){alert("Não consegui apagar agora. Tente de novo com internet.")}
+    }}),el("button",{className:"p",textContent:"Compartilhar",onclick:()=>menuLink(d.n,d.u)})))));
+  $("ficha").hidden=false;
+}
+$("bLinks").onclick=telaLinks;
+// Localização de um problema
+const mapaDo=d=>"https://www.google.com/maps?q="+d.la+","+d.lo;
+function partilhaOc(id){
+  const d=est.oc[id].d,t=[d.tp+(d.os?" (OS "+d.os.n+")":""),...(d.ob?[d.ob]:[]),(d.un?d.un+", ":"")+lugar(d)+(d.cep?", CEP "+d.cep:"")+" (aprox.)","Setor: "+setorDe(d),"Registrado em "+dh(d.t),mapaDo(d)].join("\n");
+  menu(d.tp,[["Enviar localização",()=>mandaTexto(t),"p"],["Localização no WhatsApp",()=>zap(t)],[d.os?"Ordem de serviço em PDF":"Gerar ordem e enviar PDF",()=>{if(!est.oc[id].d.os)geraOS(id);$("menu").hidden=true;imprime([folhaOS(id)],"OS "+est.oc[id].d.os.n,"OS "+setorDe(est.oc[id].d)+" "+est.oc[id].d.os.n,mDe(est.oc[id].d));$("docEnvia").onclick()}],
+    ...(d.ft?[["Enviar foto",async()=>{menu(d.tp,["Preparando a foto…"]);const g=await fotoJpeg(d.ft);if(!g){menu(d.tp,["Não consegui abrir a foto."]);return}const b=await(await fetch(g.d)).blob(),q=new File([b],nomeArq(d.tp)+".jpg",{type:"image/jpeg"});menu(d.tp,[["Enviar foto agora",()=>mandaArquivo(q),"p"]])}]]:[])]);
+}
+// Listas em documento
+const tabDoc=(cab,ls)=>el("table",{},el("tr",{},...cab.map(c=>el("th",{textContent:c}))),...ls.map(l=>el("tr",{},...l.map(c=>el("td",{textContent:c})))));
+$("bPRuas").onclick=()=>{
+  const rs=porRua().sort((a,b)=>(falta(b)-falta(a))||a.nome.localeCompare(b.nome,"pt-BR",{numeric:true})),r=resumo(),k=v=>(v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1});if(!rs.length)return;
+  imprime([el("article",{},el("h1",{textContent:"Ruas do mapeamento "+mN()}),el("p",{className:"nota",textContent:"Emitido em "+dh(Date.now()/1000)+". Percorridos "+k(r.kf)+" de "+k(r.km)+" km. Completas: "+r.rf+" de "+r.ruas+" ruas."}),
+    tabDoc(["Rua","Situação"],rs.map(x=>[x.nome,falta(x)?"faltam "+metros(x.tot-x.f):"pronta"])))],"Ruas do mapeamento "+mN(),"Ruas");
+};
+$("bPProb").onclick=()=>{
+  const o=problemas().filter(x=>x[1].d.st!=="sugerido").sort((a,b)=>setorDe(a[1].d).localeCompare(setorDe(b[1].d))||a[1].d.t-b[1].d.t);if(!o.length){alert("Nenhum problema confirmado ainda.");return}
+  const g={};o.forEach(x=>(g[setorDe(x[1].d)]=g[setorDe(x[1].d)]||[]).push(x));
+  imprime(Object.entries(g).map(([s,l])=>el("article",{},el("h1",{textContent:"Problemas: "+s}),el("p",{className:"nota",textContent:l.length+(l.length>1?" problemas":" problema")+". Emitido em "+dh(Date.now()/1000)+"."}),
+    ...l.map(([,{d}])=>{const i=el("img");if(d.ft)poeFoto(i,d.ft);return el("section",{className:"item"},...(d.ft?[i]:[]),el("div",{},el("strong",{textContent:d.tp+" · "+(d.pi||"Normal")}),el("br"),lugar(d)+(d.un?" · "+d.un:""),el("br"),dh(d.t)+" · "+NOMEST[d.st]+(d.os?" · OS "+d.os.n:""),...(d.ob?[el("br"),d.ob]:[]),el("br"),mapaDo(d)))}))),"Lista de problemas","Problemas");
+};
 
 // Relógio para sincronizar o vídeo da DJI com o trajeto
 $("gClaq").onclick=()=>{

@@ -758,6 +758,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
   <button id="gCam" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button>
   <button id="bPerto"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.500 7 11 7 11z"/><circle cx="12" cy="10" r="2"/></svg>Falta perto</button>
   <button id="bSeguir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Eu</button>
+  <button id="gUni"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16M2 21h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>Unidade</button>
   <button id="gInclui" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Incluir</button>
   <button id="gTira" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Tirar</button>
   <button id="gClaq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hora DJI</button>
@@ -799,6 +800,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 <section id="tipos" hidden><strong id="tpTit"></strong><div id="tpGrade"></div><button id="tpCanc">Cancelar</button></section>
 <section id="galeria" hidden><div class="topo"><h2>Fotos</h2><button id="gFecha">Fechar</button></div><div id="gFotos"></div></section>
 <button id="claquete" hidden><span id="clH"></span><small>Filme esta tela por 3 segundos com a DJI, já gravando.<br>Toque para fechar.</small></button>
+<input id="arqFoto" type="file" accept="image/*" capture="environment" hidden>
 <div id="onde" hidden></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -1309,22 +1311,35 @@ function jaFotografada(f){
   return false;
 }
 const tela=document.createElement("canvas");
-async function tiraFoto(oc){
-  const v=$("previa"),f=fixo;if(!f||!fluxo||!v.videoWidth)return null;
-  const e=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),w=tela.width=Math.round(v.videoWidth*e),h=tela.height=Math.round(v.videoHeight*e),c=tela.getContext("2d");
-  c.drawImage(v,0,0,w,h);
-  const q=new Date(),tx=[(f.rua||"Rua não identificada")+"  ·  "+q.toLocaleString("pt-BR"),
-    f.la.toFixed(6)+", "+f.lo.toFixed(6)+"  ·  "+(f.vel>0?Math.round(f.vel*3.6):0)+" km/h"+(f.alt!=null?"  ·  alt "+Math.round(f.alt)+" m":"")+"  ·  GPS ±"+Math.round(f.prec)+" m"];
+async function carimba(img,W,H,tx,d){
+  const e=Math.min(1,1280/Math.max(W,H)),w=tela.width=Math.round(W*e),h=tela.height=Math.round(H*e),c=tela.getContext("2d");
+  c.drawImage(img,0,0,w,h);
   const z=Math.max(13,Math.round(w/52));c.fillStyle="rgba(0,0,0,.6)";c.fillRect(0,h-z*3,w,z*3);c.fillStyle="#fff";c.font="600 "+z+"px system-ui,sans-serif";
   tx.forEach((t,i)=>c.fillText(t,z*.6,h-z*3+z*(1.15+i*1.3),w-z*1.2));
   const b=await new Promise(ok=>tela.toBlob(ok,"image/jpeg",.68));if(!b)return null;
-  const id=novoId(),d={la:+f.la.toFixed(6),lo:+f.lo.toFixed(6),t:Math.round(q/1000),ru:f.rumo,n:f.rua};if(oc)d.oc=oc;
+  const id=novoId();
   try{const buf=await b.arrayBuffer();await fila("readwrite",s=>s.put({id,buf}))}catch(e){aviso("Sem espaço no celular para guardar fotos.",true);return null}
   est.ft[id]={d,ts:Date.now()};sujo=true;naFila++;nuvem();enviaFotos();return id;
+}
+async function tiraFoto(oc){
+  const v=$("previa"),f=fixo;if(!f||!fluxo||!v.videoWidth)return null;
+  const q=new Date(),d={la:+f.la.toFixed(6),lo:+f.lo.toFixed(6),t:Math.round(q/1000),ru:f.rumo,n:f.rua};if(oc)d.oc=oc;
+  return carimba(v,v.videoWidth,v.videoHeight,[(f.rua||"Rua não identificada")+"  ·  "+q.toLocaleString("pt-BR"),
+    f.la.toFixed(6)+", "+f.lo.toFixed(6)+"  ·  "+(f.vel>0?Math.round(f.vel*3.6):0)+" km/h"+(f.alt!=null?"  ·  alt "+Math.round(f.alt)+" m":"")+"  ·  GPS ±"+Math.round(f.prec)+" m"],d);
+}
+// Foto pela câmera do próprio celular ou da galeria
+function pedeFoto(fn,camera){const i=$("arqFoto");i.value="";if(camera)i.setAttribute("capture","environment");else i.removeAttribute("capture");i.onchange=()=>{if(i.files[0])fn(i.files[0])};i.click()}
+async function fotoArquivo(arq,oc){
+  const u=URL.createObjectURL(arq),i=new Image();
+  try{i.src=u;await i.decode()}catch(e){alert("Não consegui abrir essa foto.");return null}
+  const o=est.oc[oc].d,q=new Date(o.t*1000),f=await carimba(i,i.naturalWidth,i.naturalHeight,[(o.un||lugar(o))+"  ·  "+q.toLocaleString("pt-BR"),o.la+", "+o.lo+" (aprox.)"],{la:o.la,lo:o.lo,t:o.t,n:o.n,oc});
+  URL.revokeObjectURL(u);return f;
 }
 
 // Problemas encontrados
 const TIPOS=["Galho ou árvore","Entulho","Lixo","Móvel jogado","Buraco","Mato alto","Calçada","Iluminação","Outro"];
+const TIPOS_UN=["Infiltração ou goteira","Elétrica","Hidráulica","Piso ou parede","Porta ou janela","Telhado ou forro","Pintura","Climatização","Equipamento quebrado","Outro"];
+const tiposDe=d=>d.un||d.i?TIPOS_UN:TIPOS;
 const COR={aberto:"#b42318",ordem:"#2563eb",protocolado:"#b7791f",resolvido:"#15803d"}, NOMEST={aberto:"Aberto",ordem:"Ordem gerada",protocolado:"Protocolado",resolvido:"Resolvido"};
 const cOc=L.layerGroup().addTo(mapa);
 const problemas=()=>Object.entries(est.oc).filter(([,o])=>!o.d.x);
@@ -1363,6 +1378,15 @@ const PADRAO={setores:["SELURB","SEINFRA","SESP","GAPRE","A definir"],tipos:{
   "Calçada":["A definir","Avaliar calçada danificada","Confirmar o responsável pelo trecho; encaminhar reparo ou notificação; foto do depois"],
   "Iluminação":["SEINFRA","Verificar ponto de iluminação pública","Identificar o poste; verificar o defeito; reparar; testar à noite; foto do depois"],
   "Outro":["A definir","Avaliar o local","Vistoriar; definir o serviço e o setor; executar; foto do depois"],
+  "Infiltração ou goteira":["A definir","Localizar e corrigir a infiltração","Isolar área molhada e pontos elétricos próximos; localizar a origem; reparar; recuperar o acabamento; foto do depois"],
+  "Elétrica":["A definir","Reparar instalação elétrica","Isolar o local; desligar o circuito; reparo por profissional habilitado; testar; foto do depois"],
+  "Hidráulica":["A definir","Reparar instalação hidráulica","Fechar o registro, se houver vazamento; reparar; testar; foto do depois"],
+  "Piso ou parede":["A definir","Reparar piso ou parede","Sinalizar se houver risco; avaliar a causa; reparar; foto do depois"],
+  "Porta ou janela":["A definir","Reparar porta ou janela","Conferir medidas e peças; reparar ou trocar; testar; foto do depois"],
+  "Telhado ou forro":["A definir","Reparar telhado ou forro","Isolar a área abaixo; vistoriar com segurança para trabalho em altura; reparar; foto do depois"],
+  "Pintura":["A definir","Refazer pintura","Corrigir umidade ou trinca antes; preparar a superfície; pintar; foto do depois"],
+  "Climatização":["A definir","Verificar climatização","Identificar o aparelho; diagnosticar; reparar ou trocar; testar; foto do depois"],
+  "Equipamento quebrado":["A definir","Reparar ou substituir equipamento","Retirar de uso se houver risco; anotar o patrimônio; reparar ou substituir; foto do depois"],
   "A classificar":["A definir","Classificar o problema","Ver a foto e a descrição; escolher o tipo; gerar a ordem"]}};
 const cfg=()=>{const c=est.cf.setores&&est.cf.setores.d;return c?{setores:c.setores,tipos:{...PADRAO.tipos,...c.tipos}}:PADRAO};
 function gravaCfg(c){est.cf.setores={d:c,ts:Date.now()};muda("config","setores");salvar();sinc()}
@@ -1376,6 +1400,33 @@ function geraOS(id){
   mudaOc(id,{se:setorDe(d),os:{n,dt:Math.round(Date.now()/1000),sv:s[1],ps:s[2]},st:d.st==="aberto"?"ordem":d.st});
 }
 
+// Vistoria de unidade: prédio e ambiente ficam guardados entre uma foto e outra
+let uni={u:"",a:""};
+const ondeEstou=()=>new Promise(ok=>{
+  if(fixo&&Date.now()-tFix<20000)return ok([fixo.la,fixo.lo,1]);
+  const c=mapa.getCenter();if(!navigator.geolocation)return ok([c.lat,c.lng,0]);
+  navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude,1]),()=>ok([c.lat,c.lng,0]),{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
+});
+$("gUni").onclick=()=>{
+  const F=$("fCorpo"),nomes=[...new Set(problemas().map(x=>x[1].d.u).filter(Boolean))],dl=el("datalist",{id:"unidades"},...nomes.map(v=>el("option",{value:v})));
+  const u=el("input",{value:uni.u,placeholder:"Ex.: centro esportivo, UPA, escola"}),a=el("input",{value:uni.a,placeholder:"Ex.: vestiário 2, corredor, quadra"});u.setAttribute("list","unidades");
+  u.onchange=()=>{uni.u=u.value.trim()};a.onchange=()=>{uni.a=a.value.trim()};
+  const go=el("button",{className:"p",textContent:"Fotografar problema",onclick:()=>{
+    uni={u:u.value.trim(),a:a.value.trim()};if(!uni.u){u.focus();alert("Escreva o nome da unidade.");return}
+    const pos=ondeEstou();
+    pedeFoto(async arq=>{
+      const [la,lo,g]=await pos,id=novoId();
+      est.oc[id]={d:{la:+la.toFixed(6),lo:+lo.toFixed(6),t:Math.round(Date.now()/1000),tp:"A classificar",st:"aberto",n:nomeRua(xy(la,lo)),gps:g,i:1,u:uni.u,un:[uni.u,uni.a].filter(Boolean).join(" · ")},ts:Date.now()-1};
+      mudaOc(id,{});endereco(id);const f=await fotoArquivo(arq,id);if(f)mudaOc(id,{ft:f});abreOc(id);
+    },true);
+  }});
+  const da=problemas().filter(x=>x[1].d.u&&x[1].d.u===uni.u);
+  fichaId="";$("fTit").textContent="Vistoria de unidade";
+  F.replaceChildren(dl,el("p",{textContent:"Enquadre só o dano. Se aparecer alguém, refaça a foto."}),el("label",{className:"campo"},"Unidade",u),el("label",{className:"campo"},"Ambiente",a),el("div",{className:"botoes"},go),
+    ...(da.length?[el("p",{textContent:da.length+(da.length>1?" problemas registrados":" problema registrado")+" nesta unidade."})]:[]));
+  $("ficha").hidden=false;
+};
+
 // Ficha do problema
 let fichaId="";
 function abreOc(id){
@@ -1385,9 +1436,9 @@ function abreOc(id){
   F.replaceChildren();
   if(d.ft){const i=el("img");poeFoto(i,d.ft);F.append(i)}
   F.append(el("p",{},lugar(d)+(d.cep?" · CEP "+d.cep:"")+" (aprox.)",el("br"),dh(d.t)+" · "+d.la+", "+d.lo));
-  F.append(campo("Tipo",sel([...TIPOS,...(TIPOS.includes(d.tp)?[]:[d.tp])],d.tp,v=>({tp:v,se:""}))),
+  F.append(campo("Tipo",sel([...tiposDe(d),...(tiposDe(d).includes(d.tp)?[]:[d.tp])],d.tp,v=>({tp:v,se:""}))),
     campo("Descrição (toque no microfone do teclado para ditar)",txt("textarea",d.ob,v=>({ob:v}),"O que está errado e o que precisa ser feito")),
-    campo("Unidade e ambiente, se for local interno",txt("input",d.un,v=>({un:v}),"Ex.: centro esportivo, vestiário 2")),
+    campo("Unidade e ambiente, se for local interno",txt("input",d.un,v=>({un:v}),"Ex.: centro esportivo · vestiário 2")),
     campo("Setor responsável",sel([...new Set([...c.setores,setorDe(d)])],setorDe(d),v=>({se:v}))),
     campo("Prioridade",sel(["Normal","Urgente","Baixa"],d.pi||"Normal",v=>({pi:v}))),
     campo("Situação",sel(Object.keys(NOMEST),d.st,v=>({st:v,re:v==="resolvido"?Math.round(Date.now()/1000):0}),NOMEST)),
@@ -1395,8 +1446,10 @@ function abreOc(id){
   const bot=(t,fn,cl)=>el("button",{textContent:t,onclick:fn,className:cl||""});
   F.append(el("div",{className:"botoes"},
     bot(d.os?"Ver ordem de serviço":"Gerar ordem de serviço",()=>{if(!est.oc[id].d.os)geraOS(id);abreOc(id);imprime([folhaOS(id)],"OS "+est.oc[id].d.os.n)},"p"),
+    bot(d.ft?"Trocar foto":"Adicionar foto",()=>pedeFoto(async b=>{const f=await fotoArquivo(b,id);if(f){mudaOc(id,{ft:f});abreOc(id)}})),
     bot("Ver no mapa",()=>{$("ficha").hidden=$("painel").hidden=true;segue=false;mapa.setView([d.la,d.lo],18)}),
     bot("Apagar",()=>{if(confirm("Apagar este problema?")){mudaOc(id,{x:1});$("ficha").hidden=true;if(!$("painel").hidden)listar()}})));
+  if(d.i)F.append(el("div",{className:"botoes"},el("button",{textContent:"Próximo problema desta unidade",onclick:()=>{if(document.activeElement)document.activeElement.blur();$("gUni").onclick()}})));
   $("fTit").textContent=d.os?"OS "+d.os.n:"Problema";$("ficha").hidden=false;
 }
 $("fFecha").onclick=()=>{if(document.activeElement)document.activeElement.blur();$("ficha").hidden=true;if(!$("painel").hidden)listar()};
@@ -1438,7 +1491,7 @@ $("bSet").onclick=()=>{
   const c=JSON.parse(JSON.stringify(cfg())),F=$("fCorpo");fichaId="";$("fTit").textContent="Setores";
   const novo=el("input",{placeholder:"Sigla do novo setor"});
   F.replaceChildren(el("p",{textContent:"Escolha quem recebe cada tipo de problema. As ordens já geradas não mudam."}),
-    ...[...TIPOS].map(t=>{const s=el("select");for(const x of c.setores)s.append(el("option",{value:x,textContent:x,selected:x===c.tipos[t][0]}));s.onchange=()=>{c.tipos[t][0]=s.value;gravaCfg(c)};return el("label",{className:"campo"},t,s)}),
+    ...[...new Set([...TIPOS,...TIPOS_UN])].map(t=>{const s=el("select");for(const x of c.setores)s.append(el("option",{value:x,textContent:x,selected:x===c.tipos[t][0]}));s.onchange=()=>{c.tipos[t][0]=s.value;gravaCfg(c)};return el("label",{className:"campo"},t,s)}),
     el("label",{className:"campo"},"Novo setor",novo),
     el("div",{className:"botoes"},el("button",{className:"p",textContent:"Adicionar setor",onclick:()=>{const v=novo.value.trim();if(!v||c.setores.includes(v))return;c.setores.splice(-1,0,v);gravaCfg(c);$("bSet").onclick()}})));
   $("ficha").hidden=false;

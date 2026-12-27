@@ -698,7 +698,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 #previa{position:absolute;left:10px;bottom:10px;width:132px;z-index:900;border:2px solid #fff;border-radius:10px;box-shadow:0 2px 8px #0006;background:#000}
 #abas{display:flex;gap:8px;padding:8px 12px}#abas button{min-height:42px}#abas button[aria-pressed=true]{background:#17202a;color:#fff}
 #tipos{position:fixed;left:0;right:0;bottom:0;z-index:2400;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0005;padding:14px 12px calc(12px + env(safe-area-inset-bottom))}
-#tpGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#tpGrade button{min-height:60px;padding:4px;font-size:15px}
+#tpGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#tpGrade button{min-height:60px;padding:4px;font-size:15px}#tpGrade .grave{grid-column:1/-1;background:#b42318;border-color:#b42318;color:#fff}.perigo{border:2px solid #b42318;border-radius:12px;padding:12px;margin-top:12px}.perigo p{margin:6px 0 10px}.perigo .botoes{margin:0}.perigo a{flex:1 1 40%;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid #b42318;border-radius:10px;color:#b42318;font-weight:600;text-decoration:none}
 #tpCanc{width:100%}
 #galeria{position:fixed;inset:0;z-index:2100;background:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #gFotos{overflow:auto;padding:0 12px}#gFotos img{width:100%;border-radius:8px;margin-bottom:10px;background:#e6eaed;min-height:80px}
@@ -1201,9 +1201,15 @@ function grafo(){
   }
   return G={E,S};
 }
-const pendente=seg=>(segP.get(seg)||[]).some(t=>t.conta&&!t.ok);
+const bloq=new Set();
+function achaBloq(){
+  bloq.clear();const ps=problemas().map(x=>x[1].d).filter(d=>viaPresa(d)&&!d.i);if(!ps.length)return;
+  for(const d of ps){const p=xy(d.la,d.lo);let m=30,s="";for(const e of grafo().E){const v=dSeg(p,e.p,e.q);if(v<m){m=v;s=e.seg}}if(s)bloq.add(s)}
+}
+const pendente=seg=>!bloq.has(seg)&&(segP.get(seg)||[]).some(t=>t.conta&&!t.ok);
 const giro=(a,b)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d/rad};
 function rota(p,rumo){
+  achaBloq();
   const {E,S}=grafo(),an=rumo==null?null:(90-rumo)*rad,ini=[];
   for(const max of [30,90]){
     let md=max;
@@ -1217,7 +1223,10 @@ function rota(p,rumo){
   const C=new Map(),V=new Map(),H=[],feito=new Set();
   const sobe=x=>{let i=H.push(x)-1;while(i){const j=(i-1)>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}};
   const tira=()=>{const t=H[0],u=H.pop();if(H.length){H[0]=u;let i=0;for(;;){let m=i,l=2*i+1;if(l<H.length&&H[l][0]<H[m][0])m=l;if(l+1<H.length&&H[l+1][0]<H[m][0])m=l+1;if(m===i)break;[H[i],H[m]]=[H[m],H[i]];i=m}}return t};
-  for(const k of ini){const e=E[k],t=Math.max(0,Math.min(e.c,((p[0]-e.p[0])*(e.q[0]-e.p[0])+(p[1]-e.p[1])*(e.q[1]-e.p[1]))/e.c));C.set(k,-t);sobe([-t,k])}
+  // parado diante do bloqueio: a saída é voltar
+  let vira=false;
+  for(const k of [...ini])if(bloq.has(E[k].seg)){const v=(S.get(E[k].pa)||[]).find(n=>E[n].seg===E[k].seg);if(v!==undefined&&!ini.includes(v))ini.push(v);if(an!==null)vira=true}
+  for(const k of ini){const e=E[k],t=Math.max(0,Math.min(e.c,((p[0]-e.p[0])*(e.q[0]-e.p[0])+(p[1]-e.p[1])*(e.q[1]-e.p[1]))/e.c));const x=bloq.has(e.seg)&&(an===null||Math.abs(giro(an,e.ang))<90)?5000:0;C.set(k,x-t);sobe([x-t,k])}
   let g1=-1,ga=-1,lim=1/0;const segIni=new Set(ini.map(k=>E[k].seg));
   while(H.length){
     const [c,k]=tira();if(feito.has(k))continue;feito.add(k);if(c>lim)break;
@@ -1227,7 +1236,8 @@ function rota(p,rumo){
       if(e.seg===alvo){ga=k;break}
     }
     for(const n of S.get(e.pa)||[]){
-      const f=E[n],volta=f.seg===e.seg,pen=volta?250:Math.abs(giro(e.ang,f.ang))>35?15:0,nc=c+(c<0?e.c:e.w)+pen;
+      if(bloq.has(E[n].seg))continue;
+      const f=E[n],volta=f.seg===e.seg,pen=volta?250:Math.abs(giro(e.ang,f.ang))>35?15:0,nc=c+(ini.includes(k)?e.c:e.w)+pen;
       if(!C.has(n)||nc<C.get(n)-1e-6){C.set(n,nc);V.set(n,k);sobe([nc,n])}
     }
   }
@@ -1246,7 +1256,7 @@ function rota(p,rumo){
     if(j<es.length-1)d+=b.c;
   }
   const q0=[e0.P[0]+(e0.Q[0]-e0.P[0])*t0,e0.P[1]+(e0.Q[1]-e0.P[1])*t0];
-  return{total:d,man,linha:[q0,...es.slice(0,-1).map(e=>e.Q)],nome:es[es.length-1].nome,aqui:pendente(e0.seg)};
+  return{total:d,man,linha:[q0,...es.slice(0,-1).map(e=>e.Q)],nome:es[es.length-1].nome,aqui:pendente(e0.seg),vira:vira&&Math.abs(giro(an,e0.ang))>90};
 }
 const metros=d=>d<1000?Math.max(10,Math.round(d/10)*10)+" m":(d/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" km";
 const porVoz=d=>d<1000?Math.max(10,Math.round(d/10)*10)+" metros":(d/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" quilômetros";
@@ -1257,8 +1267,9 @@ function guia(){
   cRota.clearLayers();
   if(!trechos.some(t=>!t.ok)){$("gSeta").textContent="✓";$("gTxt").textContent="Bairro completo";$("gSub").textContent="Todas as ruas da lista foram feitas.";if(!faladas.fim){faladas.fim=1;fala("Bairro completo.")}return}
   const r=rotaAtual=rota(fixo.p,fixo.rumo);
+  if(!r&&!trechos.some(t=>!t.ok&&!bloq.has(t.seg))){$("gSeta").textContent="!";$("gTxt").textContent="Só faltam trechos bloqueados";$("gSub").textContent="Volte quando a via for liberada.";return}
   if(!r){
-    const t=trechos.filter(t=>!t.ok).sort((a,b)=>dSeg(fixo.p,a.a,a.b)-dSeg(fixo.p,b.a,b.b))[0],d=dSeg(fixo.p,t.a,t.b);
+    const t=trechos.filter(t=>!t.ok&&!bloq.has(t.seg)).sort((a,b)=>dSeg(fixo.p,a.a,a.b)-dSeg(fixo.p,b.a,b.b))[0],d=dSeg(fixo.p,t.a,t.b);
     if(d<30){$("gSeta").textContent="↑";$("gTxt").textContent="Siga: "+t.nome;$("gSub").textContent="Trecho novo";return}
     $("gSeta").textContent="•";$("gTxt").textContent="Vá até "+t.nome+", a "+metros(d)+" em linha reta";
     $("gSub").replaceChildren(el("a",{href:"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+t.p.map(v=>v.toFixed(6)).join(","),target:"_blank",rel:"noopener",textContent:"Abrir no Google Maps"}));
@@ -1267,6 +1278,7 @@ function guia(){
   L.polyline(r.linha,{color:"#fff",weight:11,opacity:.9,interactive:false}).addTo(cRota);L.polyline(r.linha,{color:"#2563eb",weight:7,opacity:1,interactive:false}).addTo(cRota);
   L.circleMarker(r.linha[r.linha.length-1],{radius:9,color:"#2563eb",weight:4,fillColor:"#fff",fillOpacity:1,interactive:false}).addTo(cRota);
   if(carro)carro.bringToFront();
+  if(r.vira){$("gSeta").textContent="↶";$("gTxt").textContent="Via bloqueada: retorne com cuidado";$("gSub").textContent="Depois: "+r.nome+", a "+metros(r.total);if(!faladas.vira){faladas.vira=1;fala("Via bloqueada. Retorne com cuidado.")}return}
   const m=r.man;
   $("gSeta").textContent=m?m.s:"↑";$("gTxt").textContent=m?(m.d<25?"Agora, ":"Em "+metros(m.d)+", ")+m.t:"Siga em frente";
   $("gSub").textContent=(r.aqui?"Trecho novo. Depois: ":"Próximo trecho: ")+r.nome+", a "+metros(r.total);
@@ -1627,9 +1639,9 @@ async function umaFoto(id){
   for(const p of ps){
     // o mesmo monte aparece em fotos seguidas: junta em um só, inclusive se já foi descartado
     const q=xy(d.la,d.lo);
-    if(Object.values(est.oc).some(o=>o.d.tp===p.tipo&&(mDe(o.d)===mDe(d)||(!o.d.x&&!Object.values(o.d.aus||{}).some(a=>a.c&&a.r==="resolvido")))&&dist(xy(o.d.la,o.d.lo),q)<35))continue;
+    if(Object.values(est.oc).some(o=>(o.d.tp===p.tipo||(p.tipo==="Galho ou árvore"&&o.d.tp===BLOQ))&&(mDe(o.d)===mDe(d)||(!o.d.x&&!Object.values(o.d.aus||{}).some(a=>a.c&&a.r==="resolvido")))&&dist(xy(o.d.la,o.d.lo),q)<35))continue;
     const oc=novoId();
-    est.oc[oc]={d:{la:d.la,lo:d.lo,t:d.t,tp:p.tipo,ob:p.descricao,pi:p.prioridade,st:"sugerido",m:mDe(d),n:d.n,gps:1,ft:id,ia:1},ts:Date.now()-1};
+    est.oc[oc]={d:{la:d.la,lo:d.lo,t:d.t,tp:p.tipo,ob:p.descricao,pi:p.tipo===BLOQ?"Urgente":p.prioridade,st:"sugerido",m:mDe(d),n:d.n,gps:1,ft:id,ia:1},ts:Date.now()-1};
     mudaOc(oc,{});endereco(oc);balao("IA achou: "+p.tipo+(d.n?", "+d.n:"")+".");
   }
 }
@@ -1654,7 +1666,7 @@ async function telaIA(){
 function resolveSug(id,sim){mudaOc(id,sim?{st:"aberto"}:{x:1,nao:1});proximaConf()}
 
 // Problemas encontrados
-const TIPOS=["Galho ou árvore","Entulho","Lixo","Móvel jogado","Buraco","Mato alto","Calçada","Iluminação","Outro"];
+const BLOQ="Árvore bloqueando a via",TIPOS=[BLOQ,"Galho ou árvore","Entulho","Lixo","Móvel jogado","Buraco","Mato alto","Calçada","Iluminação","Outro"];
 const TIPOS_UN=["Infiltração ou goteira","Elétrica","Hidráulica","Piso ou parede","Porta ou janela","Telhado ou forro","Pintura","Climatização","Equipamento quebrado","Outro"];
 const tiposDe=d=>d.un||d.i?TIPOS_UN:TIPOS;
 const COR={sugerido:"#7c3aed",aberto:"#b42318",ordem:"#2563eb",protocolado:"#b7791f",resolvido:"#15803d"}, NOMEST={sugerido:"IA: conferir",aberto:"Aberto",ordem:"Ordem gerada",protocolado:"Protocolado",resolvido:"Resolvido"};
@@ -1662,9 +1674,10 @@ const cOc=L.layerGroup().addTo(mapa);
 const problemas=()=>Object.entries(est.oc).filter(([,o])=>!o.d.x);
 function desenhaOc(){
   cOc.clearLayers();
-  for(const [id,o] of problemas())L.circleMarker([o.d.la,o.d.lo],{radius:11,color:"#fff",weight:3,fillColor:COR[o.d.st],fillOpacity:1,bubblingMouseEvents:false}).on("click",()=>abreOc(id)).addTo(cOc);
+  for(const [id,o] of problemas())L.circleMarker([o.d.la,o.d.lo],{radius:viaPresa(o.d)?16:11,color:viaPresa(o.d)?"#17202a":"#fff",weight:viaPresa(o.d)?5:3,fillColor:COR[o.d.st],fillOpacity:1,bubblingMouseEvents:false}).on("click",()=>abreOc(id)).addTo(cOc);
 }
-function mudaOc(id,m){const o=est.oc[id];est.oc[id]={d:{...o.d,...m},ts:Date.now()};muda("ocorrencia",id);salvar();desenhaOc();sinc()}
+const viaPresa=d=>d.tp===BLOQ&&d.st!=="resolvido"&&d.st!=="sugerido";
+function mudaOc(id,m){const o=est.oc[id];if(m.tp===BLOQ)m={...m,pi:"Urgente"};est.oc[id]={d:{...o.d,...m},ts:Date.now()};muda("ocorrencia",id);salvar();desenhaOc();sinc()}
 $("bProb").onclick=()=>{
   const vivo=vigia!==null&&fixo&&Date.now()-tFix<20000,c=mapa.getCenter(),la=vivo?fixo.la:c.lat,lo=vivo?fixo.lo:c.lng,id=novoId();
   est.oc[id]={d:{la:+la.toFixed(6),lo:+lo.toFixed(6),t:Math.round(Date.now()/1000),tp:"A classificar",st:"aberto",m:mN(),n:nomeRua(xy(la,lo)),gps:vivo?1:0},ts:Date.now()};
@@ -1675,7 +1688,7 @@ $("bProb").onclick=()=>{
 };
 function escolheTipo(id,titulo){
   $("tpTit").textContent=titulo;
-  $("tpGrade").replaceChildren(...TIPOS.map(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{mudaOc(id,{tp:t});$("tipos").hidden=true;aviso(t+" registrado.")};return b}));
+  $("tpGrade").replaceChildren(...TIPOS.map(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{mudaOc(id,{tp:t});$("tipos").hidden=true;if(t===BLOQ){aviso("Via bloqueada registrada como urgente.");abreOc(id);guia()}else aviso(t+" registrado.")};if(t===BLOQ)b.className="grave";return b}));
   $("tpCanc").onclick=()=>{mudaOc(id,{x:1});$("tipos").hidden=true};
   $("tipos").hidden=false;
 }
@@ -1692,6 +1705,7 @@ async function buscaEnd(id){
 const lugar=d=>(d.en||d.n||d.la+", "+d.lo);
 // Setores: quem recebe cada tipo. A tabela é editável e vai para a nuvem
 const PADRAO={setores:["SELURB","SEINFRA","SESP","GAPRE","A definir"],tipos:{
+  "Árvore bloqueando a via":["SELURB","Desobstruir a via: remover árvore caída","Isolar os dois lados; se houver fio na árvore ou no chão, ninguém se aproxima até a Copel liberar; cortar e remover; limpar a pista; liberar o trânsito; foto do depois"],
   "Galho ou árvore":["SELURB","Recolher galhos ou avaliar poda ou remoção da árvore","Isolar o local se houver risco; avaliação do setor técnico de arborização; execução; limpeza e destinação do material; foto do depois"],
   "Entulho":["SELURB","Recolher entulho descartado em via pública","Conferir volume e acesso; definir equipe e caminhão; recolher; destinar corretamente; foto do depois"],
   "Lixo":["SELURB","Recolher lixo acumulado","Recolher; limpar o ponto; avaliar se é descarte recorrente; foto do depois"],
@@ -1773,6 +1787,8 @@ function abreOc(id){
     if(!fechado())F.append(el("div",{className:"dupla"},el("button",{textContent:"Continua",onclick:()=>{gravaAud(id,{r:"continua",c:1,ft:nf||null});proximaConf()}}),el("button",{className:"p",textContent:"Foi resolvido",onclick:()=>{gravaAud(id,{r:"resolvido",c:1,ft:nf||null});proximaConf()}})));
   }
   F.append(el("p",{},lugar(d)+(d.cep?" · CEP "+d.cep:"")+" (aprox.)",el("br"),dh(d.t)+" · "+d.la+", "+d.lo));
+  if(d.tp===BLOQ&&d.st!=="resolvido")F.append(el("div",{className:"perigo"},el("strong",{textContent:"Via bloqueada: avise por telefone também"}),el("p",{textContent:"Fique longe da árvore. Se houver fio nela ou no chão, não se aproxime nem deixe ninguém passar. A ordem de serviço não substitui a ligação."}),
+    el("div",{className:"botoes"},...[["Defesa Civil 199","199"],["Bombeiros 193","193"],["Copel, se houver fio","08005100116"]].map(([t,n])=>el("a",{href:"tel:"+n,textContent:t})))));
   F.append(campo("Tipo",sel([...tiposDe(d),...(tiposDe(d).includes(d.tp)?[]:[d.tp])],d.tp,v=>({tp:v,se:""}))),
     campo("Descrição (toque no microfone do teclado para ditar)",txt("textarea",d.ob,v=>({ob:v}),"O que está errado e o que precisa ser feito")),
     campo("Unidade e ambiente, se for local interno",txt("input",d.un,v=>({un:v}),"Ex.: centro esportivo · vestiário 2")),
@@ -2079,7 +2095,7 @@ $("bPProb").onclick=()=>{
 };
 
 // Prioridade de intervenção: gravidade do tipo x prioridade x tempo parado x reincidência na auditoria
-const PESO={"Elétrica":5,"Buraco":4,"Iluminação":4,"Galho ou árvore":4,"Telhado ou forro":4,"Entulho":3,"Calçada":3,"Infiltração ou goteira":3,"Hidráulica":3,"Climatização":2,"Equipamento quebrado":3,"Móvel jogado":2,"Lixo":2,"Mato alto":2,"Piso ou parede":2,"Porta ou janela":2,"Pintura":1,"Outro":1,"A classificar":1};
+const PESO={"Árvore bloqueando a via":5,"Elétrica":5,"Buraco":4,"Iluminação":4,"Galho ou árvore":4,"Telhado ou forro":4,"Entulho":3,"Calçada":3,"Infiltração ou goteira":3,"Hidráulica":3,"Climatização":2,"Equipamento quebrado":3,"Móvel jogado":2,"Lixo":2,"Mato alto":2,"Piso ou parede":2,"Porta ou janela":2,"Pintura":1,"Outro":1,"A classificar":1};
 function pontos(d){
   if(d.st==="resolvido"||d.st==="sugerido")return 0;
   const dias=(Date.now()/1000-d.t)/86400,tempo=Math.min(2,1+Math.floor(dias/7)*.1),volta=Object.values(d.aus||{}).some(a=>a.c&&a.r==="continua")?1.5:1;
@@ -2087,8 +2103,8 @@ function pontos(d){
 }
 const ondeFica=d=>d.i?d.u||d.un:d.n||"Rua não identificada";
 function ranking(ps){
-  const g={};for(const d of ps){const p=pontos(d);if(!p)continue;const k=ondeFica(d),x=g[k]=g[k]||{nome:k,p:0,n:0,urg:0,tipos:{},t:1/0};x.p+=p;x.n++;if(d.pi==="Urgente")x.urg++;x.tipos[d.tp]=(x.tipos[d.tp]||0)+1;x.t=Math.min(x.t,d.t)}
-  return Object.values(g).map(x=>({...x,nivel:x.urg||x.p>=12?"Alta":x.p>=5?"Média":"Baixa"})).sort((a,b)=>({Alta:0,"Média":1,Baixa:2}[a.nivel]-{Alta:0,"Média":1,Baixa:2}[b.nivel])||b.p-a.p);
+  const g={};for(const d of ps){const p=pontos(d);if(!p)continue;const k=ondeFica(d),x=g[k]=g[k]||{nome:k,p:0,n:0,urg:0,tipos:{},t:1/0};x.p+=p;x.n++;if(d.pi==="Urgente")x.urg++;if(d.tp===BLOQ)x.blo=1;x.tipos[d.tp]=(x.tipos[d.tp]||0)+1;x.t=Math.min(x.t,d.t)}
+  return Object.values(g).map(x=>({...x,nivel:x.urg||x.p>=12?"Alta":x.p>=5?"Média":"Baixa"})).sort((a,b)=>(b.blo||0)-(a.blo||0)||({Alta:0,"Média":1,Baixa:2}[a.nivel]-{Alta:0,"Média":1,Baixa:2}[b.nivel])||b.p-a.p);
 }
 // Desenha o calor. comRuas: figura completa para tela e PDF; sem ruas: camada sobre o mapa
 function pintaCalor(ps,larg,comRuas){
@@ -2142,9 +2158,9 @@ function calculaEst(n){
   if(ps.length){
     if(rk.length){
       T.push({t:"Mapa de calor",calor:ps});
-      T.push({t:"Onde a Prefeitura deve agir primeiro",c:["Ordem","Local","Prioridade","Índice","Em aberto","Principal problema"],x:rk.slice(0,10).map((x,i)=>[i+1+"º",x.nome,x.nivel,f1(x.p),x.n,Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0][0]].map(String)),nota:"O índice soma, para cada problema em aberto, a gravidade do tipo (1 a 5), dobra se for urgente, aumenta 10% por semana parado e 50% se continuou depois de uma auditoria. Prioridade alta: tem urgência ou índice de 12 ou mais. Média: de 5 a 12."});
+      T.push({t:"Onde a Prefeitura deve agir primeiro",c:["Ordem","Local","Prioridade","Índice","Em aberto","Principal problema"],x:rk.slice(0,10).map((x,i)=>[i+1+"º",x.nome,x.nivel,f1(x.p),x.n,Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0][0]].map(String)),nota:"O índice soma, para cada problema em aberto, a gravidade do tipo (1 a 5), dobra se for urgente, aumenta 10% por semana parado e 50% se continuou depois de uma auditoria. Prioridade alta: tem urgência ou índice de 12 ou mais. Média: de 5 a 12. Via bloqueada vem sempre primeiro."});
     }
-    T.push({t:"Alcance",l:[["Ruas com problema",comP+" de "+feitas+" percorridas"],["Ruas sem problema",String(Math.max(0,feitas-comP))],["Locais com prioridade alta",String(alta.length)],["Problemas urgentes em aberto",String(ab.filter(d=>d.pi==="Urgente").length)],["Em aberto há mais de 7 dias",String(ab.filter(d=>Date.now()/1000-d.t>6048e2).length)],["Em aberto há mais de 30 dias",String(ab.filter(d=>Date.now()/1000-d.t>2592e3).length)]]});
+    T.push({t:"Alcance",l:[["Vias bloqueadas agora",String(ps.filter(viaPresa).length)],["Ruas com problema",comP+" de "+feitas+" percorridas"],["Ruas sem problema",String(Math.max(0,feitas-comP))],["Locais com prioridade alta",String(alta.length)],["Problemas urgentes em aberto",String(ab.filter(d=>d.pi==="Urgente").length)],["Em aberto há mais de 7 dias",String(ab.filter(d=>Date.now()/1000-d.t>6048e2).length)],["Em aberto há mais de 30 dias",String(ab.filter(d=>Date.now()/1000-d.t>2592e3).length)]]});
     T.push({t:"Problemas por tipo",b:conta(d=>d.tp)},{t:"Problemas por setor",b:conta(setorDe)},{t:"Ruas com mais problemas",b:conta(d=>d.un?d.u||d.un:d.n,8)},{t:"Situação",b:Object.keys(NOMEST).map(k=>[NOMEST[k],ps.filter(d=>d.st===k).length]).filter(x=>x[1])},{t:"Prioridade",b:["Urgente","Normal","Baixa"].map(k=>[k,ps.filter(d=>(d.pi||"Normal")===k).length]).filter(x=>x[1])});
     T.push({t:"Desempenho por setor",c:["Setor","Total","Em aberto","Resolvidos","% resolvido","Tempo médio"],x:conta(setorDe).map(([s,n])=>{const q=ps.filter(d=>setorDe(d)===s),z=q.filter(d=>d.st==="resolvido"),w=z.filter(d=>d.re>d.t).map(d=>(d.re-d.t)/86400);return[s,n,n-z.length,z.length,pct(z.length,n),w.length?td(w.reduce((a,b)=>a+b,0)/w.length):"—"].map(String)})});
     T.push({t:"Todas as ruas com problema",c:["Rua","Total","Em aberto","Por km"],x:conta(d=>d.i?0:d.n,200).map(([s,n])=>[s,n,ps.filter(d=>d.n===s&&!d.i&&d.st!=="resolvido").length,kmRua[s]>=.05?f1(n/kmRua[s]):"—"].map(String))});

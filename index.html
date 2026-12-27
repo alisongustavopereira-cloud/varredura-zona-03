@@ -1054,8 +1054,12 @@ function posicao(ev){
   ult={p,t};dFoto+=d;
   // so fotografa trecho que ficou pronto nesta passagem: rua ja feita nao gasta foto
   const g=pisando&&est.tr[pisando.id],nova=pisando?pisando.ok?!!g&&Date.now()-g[1]<9e4:false:!!livre;
-  if(cam&&dFoto>=FOTO_M&&nova&&naCaixa(la,lo,caixa())&&!jaFotografada(fixo)){dFoto=0;tiraFoto()}
-  feita=!!(cam&&pisando&&pisando.ok&&!nova);
+  // fora do contorno: percurso livre, com fotos mais espaçadas e sem contar no bairro
+  const fora=foraArea({la,lo});
+  if(cam&&(fora?dFoto>=FOTO_FORA:dFoto>=FOTO_M&&nova)&&!jaFotografada(fixo,fora?30:10)){dFoto=0;tiraFoto()}
+  if(fora!==estavaFora){if(fora)balao(cam?"Fora do bairro: percurso livre. Fotografando, sem contar no mapeamento.":"Fora do bairro: percurso livre. Ligue a câmera para fotografar.");else if(estavaFora!==null)balao("Você entrou no bairro. O mapeamento começou a contar.");estavaFora=fora}
+  if(fora)aviso("Percurso livre, fora do bairro · GPS ±"+Math.round(c.accuracy)+" m");
+  feita=!!(cam&&!fora&&pisando&&pisando.ok&&!nova);
   guia();
 }
 function nomeRua(p){
@@ -1456,7 +1460,9 @@ function galeria(ids){
 $("gFecha").onclick=()=>{$("galeria").hidden=true;$("gFotos").replaceChildren()};
 
 // Câmera do celular: uma foto a cada FOTO_M metros, com os dados escritos
-const FOTO_M=15;
+const FOTO_M=15,FOTO_FORA=40;
+let estavaFora=null;
+const foraArea=d=>est.area.length>2&&!naCaixa(d.la,d.lo,caixa());
 let cam=false,fluxo=null;
 try{cam=localStorage.getItem("varredura-cam")==="1"}catch(e){}
 $("gCam").setAttribute("aria-pressed",cam);
@@ -1478,10 +1484,10 @@ $("gCam").onclick=async()=>{
   if(cam){if(await ligaCam())balao(vigia===null?"Câmera pronta. Toque em Iniciar para fotografar as ruas.":"Câmera ligada: uma foto a cada "+FOTO_M+" metros.")}else desligaCam();
   try{localStorage.setItem("varredura-cam",cam?"1":"0")}catch(e){}
 };
-function jaFotografada(f){
+function jaFotografada(f,raio=10){
   for(const o of Object.values(est.ft)){
-    if(Math.abs(o.d.la-f.la)>1e-4||Math.abs(o.d.lo-f.lo)>1e-4||o.d.t*1000<est.inicio||o.d.oc||o.d.x)continue;
-    if(dist(xy(o.d.la,o.d.lo),f.p)<10)return true;
+    if(Math.abs(o.d.la-f.la)>4e-4||Math.abs(o.d.lo-f.lo)>4e-4||o.d.t*1000<est.inicio||o.d.oc||o.d.x)continue;
+    if(dist(xy(o.d.la,o.d.lo),f.p)<raio)return true;
   }
   return false;
 }
@@ -2144,7 +2150,7 @@ $("gCalor").onclick=()=>ligaCalor(!camCalor);
 // Estatísticas: um só cálculo alimenta a tela e o PDF
 let estN=0;
 function calculaEst(n){
-  const nm=n||0,pega=d=>!nm||mDe(d)===nm,ps=problemas().map(x=>x[1].d).filter(d=>d.st!=="sugerido"&&pega(d)),ms=mapas(),M=nm?ms.filter(m=>m.n===nm):ms;
+  const nm=n||0,pega=d=>(!nm||mDe(d)===nm)&&!foraArea(d),nFora=problemas().filter(x=>x[1].d.st!=="sugerido"&&(!nm||mDe(x[1].d)===nm)&&foraArea(x[1].d)).length,ps=problemas().map(x=>x[1].d).filter(d=>d.st!=="sugerido"&&pega(d)),ms=mapas(),M=nm?ms.filter(m=>m.n===nm):ms;
   const f1=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1}),pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
   const rs=M.map(m=>m.r&&m.fim?m.r:resumo()),kf=rs.reduce((s,r)=>s+r.kf,0)/1000,km=rs.reduce((s,r)=>s+r.km,0)/1000;
   const tom=M.flatMap(m=>tomadas(m.n)),hs=tom.reduce((s,t)=>s+(t.f-t.i),0)/36e5,fotos=Object.values(est.ft).filter(o=>!o.d.x&&pega(o.d)).length;
@@ -2160,7 +2166,7 @@ function calculaEst(n){
       T.push({t:"Mapa de calor",calor:ps});
       T.push({t:"Onde a Prefeitura deve agir primeiro",c:["Ordem","Local","Prioridade","Índice","Em aberto","Principal problema"],x:rk.slice(0,10).map((x,i)=>[i+1+"º",x.nome,x.nivel,f1(x.p),x.n,Object.entries(x.tipos).sort((a,b)=>b[1]-a[1])[0][0]].map(String)),nota:"O índice soma, para cada problema em aberto, a gravidade do tipo (1 a 5), dobra se for urgente, aumenta 10% por semana parado e 50% se continuou depois de uma auditoria. Prioridade alta: tem urgência ou índice de 12 ou mais. Média: de 5 a 12. Via bloqueada vem sempre primeiro."});
     }
-    T.push({t:"Alcance",l:[["Vias bloqueadas agora",String(ps.filter(viaPresa).length)],["Ruas com problema",comP+" de "+feitas+" percorridas"],["Ruas sem problema",String(Math.max(0,feitas-comP))],["Locais com prioridade alta",String(alta.length)],["Problemas urgentes em aberto",String(ab.filter(d=>d.pi==="Urgente").length)],["Em aberto há mais de 7 dias",String(ab.filter(d=>Date.now()/1000-d.t>6048e2).length)],["Em aberto há mais de 30 dias",String(ab.filter(d=>Date.now()/1000-d.t>2592e3).length)]]});
+    T.push({t:"Alcance",l:[["Vias bloqueadas agora",String(ps.filter(viaPresa).length)],["Ruas com problema",comP+" de "+feitas+" percorridas"],["Ruas sem problema",String(Math.max(0,feitas-comP))],["Locais com prioridade alta",String(alta.length)],["Problemas urgentes em aberto",String(ab.filter(d=>d.pi==="Urgente").length)],["Em aberto há mais de 7 dias",String(ab.filter(d=>Date.now()/1000-d.t>6048e2).length)],["Em aberto há mais de 30 dias",String(ab.filter(d=>Date.now()/1000-d.t>2592e3).length)],...(nFora?[["Fora do bairro, não somados aqui",String(nFora)]]:[])]});
     T.push({t:"Problemas por tipo",b:conta(d=>d.tp)},{t:"Problemas por setor",b:conta(setorDe)},{t:"Ruas com mais problemas",b:conta(d=>d.un?d.u||d.un:d.n,8)},{t:"Situação",b:Object.keys(NOMEST).map(k=>[NOMEST[k],ps.filter(d=>d.st===k).length]).filter(x=>x[1])},{t:"Prioridade",b:["Urgente","Normal","Baixa"].map(k=>[k,ps.filter(d=>(d.pi||"Normal")===k).length]).filter(x=>x[1])});
     T.push({t:"Desempenho por setor",c:["Setor","Total","Em aberto","Resolvidos","% resolvido","Tempo médio"],x:conta(setorDe).map(([s,n])=>{const q=ps.filter(d=>setorDe(d)===s),z=q.filter(d=>d.st==="resolvido"),w=z.filter(d=>d.re>d.t).map(d=>(d.re-d.t)/86400);return[s,n,n-z.length,z.length,pct(z.length,n),w.length?td(w.reduce((a,b)=>a+b,0)/w.length):"—"].map(String)})});
     T.push({t:"Todas as ruas com problema",c:["Rua","Total","Em aberto","Por km"],x:conta(d=>d.i?0:d.n,200).map(([s,n])=>[s,n,ps.filter(d=>d.n===s&&!d.i&&d.st!=="resolvido").length,kmRua[s]>=.05?f1(n/kmRua[s]):"—"].map(String))});

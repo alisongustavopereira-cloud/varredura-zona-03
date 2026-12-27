@@ -683,7 +683,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 .ferr button:last-child{border-bottom:0}
 .ferr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ferr button[aria-pressed=true]{background:#2563eb;color:#fff}
-.ferr #fApaga[aria-pressed=true],.ferr #gTira[aria-pressed=true]{background:#b42318}
+.ferr #fApaga[aria-pressed=true],.ferr #gTira[aria-pressed=true],.ferr #gGrava[aria-pressed=true]{background:#b42318}
 .pt,.mais{display:flex;align-items:center;justify-content:center;touch-action:none}
 .pt i{width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 4px #0007}
 .apagando .pt i{background:#b42318}
@@ -707,7 +707,7 @@ header{padding:calc(8px + env(safe-area-inset-top)) 14px 10px;background:#fff;bo
 #clH{font-size:min(15vw,150px);font-variant-numeric:tabular-nums;font-weight:800}
 .leaflet-popup-content img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#17202a;border-radius:8px;margin-top:8px}.leaflet-popup-content input{width:100%;font:16px system-ui;padding:10px;margin-top:8px;border:1px solid #aab4bd;border-radius:8px}
 @media(max-height:620px){.ferr button{min-height:44px}}
-#painel.ruas .so-prob,#painel.prob .so-ruas{display:none}
+#painel.ruas .so-prob,#painel.prob .so-ruas,#painel.vid .so-ruas,#painel.vid .so-prob{display:none}#fCorpo video{width:100%;max-height:50vh;background:#000;border-radius:8px}
 .cheia{position:fixed;inset:0;z-index:2200;background:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #doc{z-index:2300}#fCorpo,#docCorpo{flex:1;overflow:auto;padding:4px 14px 24px;width:100%;max-width:820px;margin:0 auto}
 #fCorpo img{width:100%;max-height:45vh;object-fit:contain;background:#17202a;border-radius:8px}
@@ -756,6 +756,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 <video id="previa" playsinline muted autoplay hidden></video>
 <nav id="ferr2" class="ferr" aria-label="Ferramentas" hidden>
   <button id="gCam" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button>
+  <button id="gGrava" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>Gravar</span></button>
   <button id="bPerto"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.500 7 11 7 11z"/><circle cx="12" cy="10" r="2"/></svg>Falta perto</button>
   <button id="bSeguir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Eu</button>
   <button id="gUni"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16M2 21h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>Unidade</button>
@@ -782,7 +783,7 @@ button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 </footer>
 <section id="painel" hidden>
   <div class="topo"><h2 id="tLista"></h2><button id="bFecha">Fechar</button></div>
-  <div id="abas"><button id="aRuas" aria-pressed="true">Ruas</button><button id="aProb" aria-pressed="false">Problemas</button></div>
+  <div id="abas"><button id="aRuas" aria-pressed="true">Ruas</button><button id="aProb" aria-pressed="false">Problemas</button><button id="aVid" aria-pressed="false">Vídeos</button></div>
   <ul id="lista"></ul>
   <div id="acoes">
     <button id="bRel" class="p so-prob">Relatório</button>
@@ -1061,7 +1062,7 @@ function iniciar(){
 }
 function parar(mudo){
   if(vigia!==null)navigator.geolocation.clearWatch(vigia);
-  vigia=null;ult=null;if(trava){trava.release();trava=null}
+  paraVideo();vigia=null;ult=null;if(trava){trava.release();trava=null}
   $("bGPS").textContent="Iniciar";$("bGPS").className="p";salvar();
   desligaCam();sinc();
   if(!mudo)aviso("Pausado. O progresso está salvo.");
@@ -1110,11 +1111,13 @@ mapa.on("click",e=>{
 });
 function ver(ts){segue=false;mapa.fitBounds(L.latLngBounds(ts.flatMap(t=>[t.p,t.q])),{maxZoom:18,padding:[40,40]})}
 let aba="ruas";
-$("aRuas").onclick=()=>{aba="ruas";listar()};$("aProb").onclick=()=>{aba="prob";listar()};
+$("aRuas").onclick=()=>{aba="ruas";listar()};$("aProb").onclick=()=>{aba="prob";listar()};$("aVid").onclick=()=>{aba="vid";listar()};
 $("bLista").onclick=listar;
 function listar(){
   $("aRuas").setAttribute("aria-pressed",aba==="ruas");$("aProb").setAttribute("aria-pressed",aba==="prob");
+  $("aVid").setAttribute("aria-pressed",aba==="vid");
   $("painel").className=aba;
+  if(aba==="vid"){listaVid();$("painel").hidden=false;return}
   if(aba==="prob"){listaProb();$("painel").hidden=false;return}
   const rs=porRua().sort((a,b)=>(falta(b)-falta(a))||a.nome.localeCompare(b.nome,"pt-BR",{numeric:true})),n=rs.filter(falta).length;
   $("tLista").textContent=n?n+" de "+rs.length+" ruas com pendência":"Todas as "+rs.length+" ruas prontas";
@@ -1249,8 +1252,13 @@ $("bEnvia").onclick=async()=>{
 
 // Fila de fotos no aparelho: se o 4G cair, nada se perde
 let bd=null;
-const abreBD=()=>bd||(bd=new Promise((ok,no)=>{const q=indexedDB.open("varredura-fotos",1);q.onupgradeneeded=()=>q.result.createObjectStore("fila",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
-async function fila(modo,fn){const d=await abreBD();return new Promise((ok,no)=>{const t=d.transaction("fila",modo),q=fn(t.objectStore("fila"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+const abreBD=()=>bd||(bd=new Promise((ok,no)=>{const q=indexedDB.open("varredura-fotos",2);q.onupgradeneeded=()=>{
+  const d=q.result,tem=n=>d.objectStoreNames.contains(n);
+  if(!tem("fila"))d.createObjectStore("fila",{keyPath:"id"});
+  if(!tem("videos"))d.createObjectStore("videos",{keyPath:"id"});
+  if(!tem("partes"))d.createObjectStore("partes",{keyPath:["v","n"]});
+};q.onblocked=()=>aviso("Feche as outras abas do aplicativo e recarregue.",true);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+async function fila(modo,fn,loja="fila"){const d=await abreBD();return new Promise((ok,no)=>{const t=d.transaction(loja,modo),q=fn(t.objectStore(loja));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
 async function contaFila(){try{naFila=await fila("readonly",s=>s.count())}catch(e){}nuvem()}
 let enviando=false;
 async function enviaFotos(){
@@ -1298,6 +1306,7 @@ async function ligaCam(){
 }
 function desligaCam(){if(fluxo)fluxo.getTracks().forEach(t=>t.stop());fluxo=null;$("previa").srcObject=null;$("previa").hidden=true}
 $("gCam").onclick=async()=>{
+  if(cam&&rec)await paraVideo();
   cam=!cam;$("gCam").setAttribute("aria-pressed",cam);
   if(cam){if(await ligaCam())balao(vigia===null?"Câmera pronta. Toque em Iniciar para fotografar as ruas.":"Câmera ligada: uma foto a cada "+FOTO_M+" metros.")}else desligaCam();
   try{localStorage.setItem("varredura-cam",cam?"1":"0")}catch(e){}
@@ -1334,6 +1343,67 @@ async function fotoArquivo(arq,oc){
   try{i.src=u;await i.decode()}catch(e){alert("Não consegui abrir essa foto.");return null}
   const o=est.oc[oc].d,q=new Date(o.t*1000),f=await carimba(i,i.naturalWidth,i.naturalHeight,[(o.un||lugar(o))+"  ·  "+q.toLocaleString("pt-BR"),o.la+", "+o.lo+" (aprox.)"],{la:o.la,lo:o.lo,t:o.t,n:o.n,oc});
   URL.revokeObjectURL(u);return f;
+}
+
+// Vídeo por rua, com som, gravado junto com o mapa. Vai para o aparelho em partes, a cada 3 s
+let rec=null,recM=null,recFim=null;
+const dur=x=>{x=Math.max(0,Math.round(x/1000));return Math.floor(x/60)+":"+String(x%60).padStart(2,"0")};
+async function gravaVideo(){
+  if(!window.MediaRecorder){balao("Este navegador não grava vídeo. A câmera continua tirando fotos.");return}
+  if(vigia===null)iniciar();
+  if(!cam){cam=true;$("gCam").setAttribute("aria-pressed",true);try{localStorage.setItem("varredura-cam","1")}catch(e){}}
+  if(!await ligaCam())return;
+  let som=null;try{som=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){balao("Sem microfone: o vídeo vai ficar mudo.")}
+  if(!await ligaCam())return;
+  try{const q=await navigator.storage.estimate();if(q.quota-q.usage<4e8)balao("Pouco espaço livre. Salve e apague vídeos antigos.")}catch(e){}
+  try{navigator.storage.persist()}catch(e){}
+  const tipo=["video/mp4","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+  let R;try{R=new MediaRecorder(new MediaStream([...fluxo.getVideoTracks(),...(som?som.getAudioTracks():[])]),{...(tipo?{mimeType:tipo}:{}),videoBitsPerSecond:4e6})}catch(e){balao("Não consegui gravar vídeo. A câmera continua tirando fotos.");if(som)som.getTracks().forEach(t=>t.stop());return}
+  const M=recM={id:novoId(),ini:Date.now(),fim:Date.now(),tam:0,tipo:R.mimeType||tipo||"video/mp4",ruas:{}};
+  let n=0,fio=Promise.resolve(),falha=false;rec=R;
+  await fila("readwrite",s=>s.put(M),"videos");
+  R.ondataavailable=e=>{
+    if(!e.data||!e.data.size)return;
+    const k=n++;M.fim=Date.now();M.tam+=e.data.size;
+    if(fixo&&fixo.rua)M.ruas[fixo.rua]=(M.ruas[fixo.rua]||0)+1;
+    fio=fio.then(async()=>{const buf=await e.data.arrayBuffer();await fila("readwrite",s=>s.put({v:M.id,n:k,buf}),"partes");await fila("readwrite",s=>s.put(M),"videos")})
+      .catch(()=>{if(!falha){falha=true;balao("Acabou o espaço para vídeo. A gravação parou.");if(R.state!=="inactive")R.stop()}});
+  };
+  recFim=new Promise(ok=>{R.onstop=async()=>{
+    if(som)som.getTracks().forEach(t=>t.stop());await fio;rec=null;recM=null;botaoGrava();
+    balao("Vídeo guardado: "+nomeVid(M)+". Abra Listas, Vídeos e salve no celular.");ok();
+  }});
+  R.start(3000);botaoGrava();
+}
+function paraVideo(){if(rec&&rec.state!=="inactive")rec.stop();return recFim||Promise.resolve()}
+function botaoGrava(){$("gGrava").setAttribute("aria-pressed",!!rec);$("gGrava").lastElementChild.textContent=rec?dur(Date.now()-recM.ini):"Gravar"}
+setInterval(()=>{if(rec)botaoGrava()},1000);
+let ocupado=false;
+$("gGrava").onclick=async()=>{if(ocupado)return;ocupado=true;try{if(rec)await paraVideo();else await gravaVideo()}finally{ocupado=false}};
+const nomeVid=m=>{const o=Object.entries(m.ruas).sort((a,b)=>b[1]-a[1])[0];return o?o[0]:"Vídeo"};
+async function listaVid(){
+  let v=[];try{v=await fila("readonly",s=>s.getAll(),"videos")}catch(e){}
+  v=v.filter(m=>m.tam&&(!recM||m.id!==recM.id)).sort((a,b)=>b.ini-a.ini);
+  if(aba!=="vid")return;
+  $("tLista").textContent=v.length?v.length+(v.length>1?" vídeos neste aparelho":" vídeo neste aparelho"):"Nenhum vídeo neste aparelho";
+  $("lista").replaceChildren(...v.map(m=>el("li",{},el("button",{onclick:()=>abreVid(m)},el("span",{textContent:nomeVid(m)+" · "+dh(m.ini/1000)}),el("span",{textContent:(m.salvo?"✓ ":"")+dur(m.fim-m.ini)+" · "+Math.max(1,Math.round(m.tam/1e6))+" MB"})))));
+}
+async function abreVid(m){
+  const F=$("fCorpo");fichaId="";$("fTit").textContent=nomeVid(m);F.replaceChildren(el("p",{textContent:"Abrindo o vídeo…"}));$("ficha").hidden=false;
+  let ps;try{ps=await fila("readonly",s=>s.getAll(IDBKeyRange.bound([m.id,0],[m.id,1e9])),"partes")}catch(e){F.replaceChildren(el("p",{textContent:"Não consegui abrir este vídeo."}));return}
+  const tp=m.tipo.split(";")[0],ext=tp.includes("mp4")?"mp4":"webm",d=new Date(m.ini-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace("T","_").replace(/:/g,"-");
+  const nome=(nomeVid(m).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-")+"_"+d+"."+ext),arq=new File(ps.map(p=>p.buf),nome,{type:tp}),url=URL.createObjectURL(arq);
+  const v=el("video",{src:url,controls:true,playsInline:true}),pr=problemas().filter(([,o])=>o.d.t*1000>=m.ini-2000&&o.d.t*1000<=m.fim+2000).sort((a,b)=>a[1].d.t-b[1].d.t);
+  const salvo=()=>{m.salvo=1;fila("readwrite",s=>s.put(m),"videos").catch(()=>{})};
+  F.replaceChildren(v,el("p",{textContent:dh(m.ini/1000)+" · "+dur(m.fim-m.ini)+" · "+Object.keys(m.ruas).join(", ")}),
+    ...(pr.length?[el("div",{className:"botoes"},...pr.map(([,o])=>{const t=Math.max(0,o.d.t-m.ini/1000-3);return el("button",{textContent:dur(t*1000)+" · "+o.d.tp,onclick:()=>{v.currentTime=t;v.play().catch(()=>{})}})}))]:[]),
+    el("div",{className:"botoes"},el("button",{className:"p",textContent:"Salvar no celular",onclick:async()=>{
+      if(navigator.canShare&&navigator.canShare({files:[arq]})){try{await navigator.share({files:[arq]});salvo()}catch(e){}}
+      else{const a=el("a",{href:url,download:nome});a.click();salvo()}
+    }}),el("button",{textContent:"Apagar do aplicativo",onclick:async()=>{
+      if(!confirm(m.salvo?"Apagar este vídeo do aplicativo?":"Este vídeo ainda não foi salvo no celular. Apagar mesmo assim?"))return;
+      await fila("readwrite",s=>s.delete(IDBKeyRange.bound([m.id,0],[m.id,1e9])),"partes");await fila("readwrite",s=>s.delete(m.id),"videos");$("ficha").hidden=true;listar();
+    }})));
 }
 
 // Problemas encontrados
